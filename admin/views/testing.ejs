@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Testing Grounds - NextBid Sources</title>
+  <link rel="icon" type="image/png" href="/images/nextbid-logo.png">
+  <style>
+    <%- include('partials/header-styles') %>
+
+    .container { padding: 1.5rem; }
+
+    /* Page Header */
+    .page-header {
+      margin-bottom: 1.5rem;
+    }
+    .page-header h2 {
+      font-size: 1.5rem;
+      color: #e4e4e7;
+      margin-bottom: 0.5rem;
+    }
+    .page-description {
+      color: #9ca3af;
+      font-size: 0.95rem;
+    }
+
+    /* Layout */
+    .testing-layout {
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: 1.5rem;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      background: #16213e;
+      border-radius: 8px;
+      border: 1px solid #374151;
+      overflow: hidden;
+    }
+    .sidebar-header {
+      padding: 1rem;
+      border-bottom: 1px solid #374151;
+      font-weight: 600;
+      color: #e4e4e7;
+    }
+    .source-list {
+      max-height: 600px;
+      overflow-y: auto;
+    }
+    .source-item {
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid #374151;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .source-item:hover {
+      background: rgba(255,255,255,0.02);
+    }
+    .source-item.active {
+      background: rgba(220, 38, 38, 0.1);
+      border-left: 3px solid #dc2626;
+    }
+    .source-item-name {
+      font-weight: 500;
+      color: #e4e4e7;
+      font-size: 0.9rem;
+    }
+    .source-item-url {
+      font-size: 0.8rem;
+      color: #6b7280;
+      margin-top: 0.25rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .source-item-status {
+      margin-top: 0.25rem;
+    }
+
+    /* Main Content */
+    .main-content {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    /* Test Controls */
+    .test-controls {
+      background: #16213e;
+      border-radius: 8px;
+      padding: 1.25rem;
+      border: 1px solid #374151;
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .test-controls .source-name {
+      font-weight: 600;
+      color: #e4e4e7;
+      font-size: 1.1rem;
+      flex: 1;
+    }
+
+    /* Results Area */
+    .results-section {
+      background: #16213e;
+      border-radius: 8px;
+      border: 1px solid #374151;
+      overflow: hidden;
+    }
+    .results-header {
+      padding: 1rem;
+      border-bottom: 1px solid #374151;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .results-header h3 {
+      font-size: 1rem;
+      color: #e4e4e7;
+    }
+    .results-count {
+      font-size: 0.85rem;
+      color: #9ca3af;
+    }
+
+    /* Opportunity Cards */
+    .opportunities-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+      gap: 1rem;
+      padding: 1rem;
+      max-height: 500px;
+      overflow-y: auto;
+    }
+    .opportunity-card {
+      background: #0f1628;
+      border-radius: 8px;
+      border: 1px solid #374151;
+      padding: 1rem;
+    }
+    .opp-title {
+      font-weight: 600;
+      color: #e4e4e7;
+      font-size: 0.95rem;
+      margin-bottom: 0.5rem;
+      line-height: 1.4;
+    }
+    .opp-id {
+      font-size: 0.8rem;
+      color: #3b82f6;
+      margin-bottom: 0.75rem;
+      font-family: monospace;
+    }
+    .opp-field {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      margin-bottom: 0.25rem;
+    }
+    .opp-field-label {
+      color: #6b7280;
+    }
+    .opp-field-value {
+      color: #e4e4e7;
+      text-align: right;
+    }
+    .opp-field-value.due-soon {
+      color: #f59e0b;
+    }
+    .opp-field-value.overdue {
+      color: #ef4444;
+    }
+
+    /* Test Log */
+    .test-log {
+      background: #16213e;
+      border-radius: 8px;
+      border: 1px solid #374151;
+      overflow: hidden;
+    }
+    .log-header {
+      padding: 1rem;
+      border-bottom: 1px solid #374151;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .log-header h3 {
+      font-size: 1rem;
+      color: #e4e4e7;
+    }
+    .log-content {
+      padding: 1rem;
+      max-height: 200px;
+      overflow-y: auto;
+      font-family: 'Fira Code', 'Consolas', monospace;
+      font-size: 0.8rem;
+      line-height: 1.6;
+    }
+    .log-entry {
+      margin-bottom: 0.25rem;
+    }
+    .log-time {
+      color: #6b7280;
+      margin-right: 0.5rem;
+    }
+    .log-message { color: #e4e4e7; }
+    .log-success { color: #10b981; }
+    .log-warning { color: #f59e0b; }
+    .log-error { color: #ef4444; }
+    .log-info { color: #3b82f6; }
+
+    /* Status Badges */
+    .status-badge {
+      padding: 0.2rem 0.5rem;
+      border-radius: 12px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .status-pending { background: rgba(107, 114, 128, 0.2); color: #9ca3af; }
+    .status-testing { background: rgba(59, 130, 246, 0.2); color: #3b82f6; }
+    .status-passed { background: rgba(16, 185, 129, 0.2); color: #10b981; }
+    .status-failed { background: rgba(239, 68, 68, 0.2); color: #ef4444; }
+    .status-needs_review { background: rgba(245, 158, 11, 0.2); color: #f59e0b; }
+
+    /* Buttons */
+    .btn {
+      padding: 0.5rem 1rem;
+      border-radius: 4px;
+      border: 1px solid #374151;
+      background: #16213e;
+      color: #e4e4e7;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .btn:hover { background: #1a1a2e; border-color: #6b7280; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: #dc2626; border-color: #dc2626; color: white; }
+    .btn-primary:hover { background: #b91c1c; }
+    .btn-success { background: #10b981; border-color: #10b981; color: white; }
+    .btn-success:hover { background: #059669; }
+    .btn-danger { background: transparent; border-color: #ef4444; color: #ef4444; }
+    .btn-danger:hover { background: rgba(239, 68, 68, 0.1); }
+    .btn-sm { padding: 0.25rem 0.5rem; font-size: 0.8rem; }
+
+    /* Empty States */
+    .empty-state {
+      text-align: center;
+      padding: 3rem;
+      color: #9ca3af;
+    }
+    .empty-state p {
+      margin-bottom: 0.5rem;
+    }
+
+    /* Loading Spinner */
+    .spinner {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-radius: 50%;
+      border-top-color: white;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Config Viewer */
+    .config-section {
+      background: #16213e;
+      border-radius: 8px;
+      border: 1px solid #374151;
+      overflow: hidden;
+    }
+    .config-header {
+      padding: 1rem;
+      border-bottom: 1px solid #374151;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .config-header h3 {
+      font-size: 1rem;
+      color: #e4e4e7;
+    }
+    .config-content {
+      padding: 1rem;
+      background: #0f1628;
+      font-family: 'Fira Code', 'Consolas', monospace;
+      font-size: 0.8rem;
+      line-height: 1.5;
+      color: #e4e4e7;
+      max-height: 300px;
+      overflow: auto;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <%- include('partials/header', {
+    currentPage: 'testing',
+    workerCount: typeof workerCount !== 'undefined' ? workerCount : 0,
+    queueCount: typeof queueCount !== 'undefined' ? queueCount : 0
+  }) %>
+
+  <div class="container">
+    <div class="page-header">
+      <h2>Testing Grounds</h2>
+      <p class="page-description">
+        Test discovered sources to verify extraction patterns and opportunity card generation before exporting to NextBid Dev.
+      </p>
+    </div>
+
+    <div class="testing-layout">
+      <!-- Sidebar: Source List -->
+      <div class="sidebar">
+        <div class="sidebar-header">Sources Ready for Testing</div>
+        <div class="source-list" id="source-list">
+          <% if (!sources || sources.length === 0) { %>
+            <div class="empty-state">
+              <p>No sources available</p>
+              <p style="font-size: 0.85rem;">Add sources to the queue and let workers learn them first.</p>
+            </div>
+          <% } else { %>
+            <% sources.forEach((source, index) => { %>
+              <div class="source-item <%= selectedSource && selectedSource.id === source.id ? 'active' : '' %>"
+                   onclick="selectSource('<%= source.id %>')"
+                   data-source-id="<%= source.id %>">
+                <div class="source-item-name"><%= source.source_name %></div>
+                <div class="source-item-url"><%= source.listing_url || source.url %></div>
+                <div class="source-item-status">
+                  <span class="status-badge status-<%= source.test_status || 'pending' %>">
+                    <%= source.test_status || 'pending' %>
+                  </span>
+                </div>
+              </div>
+            <% }) %>
+          <% } %>
+        </div>
+      </div>
+
+      <!-- Main Content -->
+      <div class="main-content">
+        <% if (selectedSource) { %>
+          <!-- Test Controls -->
+          <div class="test-controls">
+            <span class="source-name"><%= selectedSource.source_name %></span>
+            <button class="btn btn-primary" id="run-test-btn" onclick="runTest('<%= selectedSource.id %>')">
+              Run Test
+            </button>
+            <button class="btn" onclick="viewConfig('<%= selectedSource.id %>')">View Config</button>
+            <% if (selectedSource.test_status === 'passed') { %>
+              <button class="btn btn-success" onclick="approveSource('<%= selectedSource.id %>')">
+                Approve & Export
+              </button>
+            <% } %>
+            <button class="btn btn-danger btn-sm" onclick="rejectSource('<%= selectedSource.id %>')">Reject</button>
+          </div>
+
+          <!-- Test Results -->
+          <div class="results-section">
+            <div class="results-header">
+              <h3>Extracted Opportunities</h3>
+              <span class="results-count" id="results-count">0 opportunities</span>
+            </div>
+            <div class="opportunities-grid" id="opportunities-grid">
+              <div class="empty-state">
+                <p>No results yet</p>
+                <p style="font-size: 0.85rem;">Click "Run Test" to extract opportunities from this source.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Config Viewer (hidden by default) -->
+          <div class="config-section" id="config-section" style="display: none;">
+            <div class="config-header">
+              <h3>Source Configuration</h3>
+              <button class="btn btn-sm" onclick="hideConfig()">Close</button>
+            </div>
+            <pre class="config-content" id="config-content"></pre>
+          </div>
+
+          <!-- Test Log -->
+          <div class="test-log">
+            <div class="log-header">
+              <h3>Test Log</h3>
+              <button class="btn btn-sm" onclick="clearLog()">Clear</button>
+            </div>
+            <div class="log-content" id="test-log">
+              <div class="log-entry">
+                <span class="log-time">--:--:--</span>
+                <span class="log-message">Ready to run test...</span>
+              </div>
+            </div>
+          </div>
+        <% } else { %>
+          <div class="empty-state" style="background: #16213e; border-radius: 8px; border: 1px solid #374151;">
+            <p style="font-size: 1.1rem; margin-bottom: 1rem;">Select a source to test</p>
+            <p>Choose a source from the list on the left to run extraction tests and verify the opportunity card generation.</p>
+          </div>
+        <% } %>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let testRunning = false;
+
+    function selectSource(sourceId) {
+      window.location.href = `/testing?source=${sourceId}`;
+    }
+
+    async function runTest(sourceId) {
+      if (testRunning) return;
+
+      testRunning = true;
+      const btn = document.getElementById('run-test-btn');
+      btn.innerHTML = '<span class="spinner"></span> Running...';
+      btn.disabled = true;
+
+      clearLog();
+      addLog('info', 'Starting extraction test...');
+
+      try {
+        const response = await fetch(`/testing/${sourceId}/run`, {
+          method: 'POST'
+        });
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+
+          const text = decoder.decode(value);
+          const lines = text.split('\n').filter(line => line.trim());
+
+          for (const line of lines) {
+            try {
+              const data = JSON.parse(line);
+              handleTestEvent(data);
+            } catch (e) {
+              // Not JSON, just log it
+              if (line.trim()) {
+                addLog('message', line);
+              }
+            }
+          }
+        }
+
+        addLog('success', 'Test completed');
+      } catch (error) {
+        addLog('error', `Test failed: ${error.message}`);
+      } finally {
+        testRunning = false;
+        btn.innerHTML = 'Run Test';
+        btn.disabled = false;
+      }
+    }
+
+    function handleTestEvent(data) {
+      switch (data.type) {
+        case 'log':
+          addLog(data.level || 'message', data.message);
+          break;
+        case 'opportunity':
+          addOpportunity(data.opportunity);
+          break;
+        case 'complete':
+          updateResultsCount(data.count);
+          if (data.status === 'passed') {
+            addLog('success', `Test passed! Extracted ${data.count} opportunities.`);
+          } else {
+            addLog('warning', `Test completed with status: ${data.status}`);
+          }
+          break;
+        case 'error':
+          addLog('error', data.message);
+          break;
+      }
+    }
+
+    function addLog(level, message) {
+      const log = document.getElementById('test-log');
+      const time = new Date().toLocaleTimeString();
+      const entry = document.createElement('div');
+      entry.className = 'log-entry';
+      entry.innerHTML = `
+        <span class="log-time">${time}</span>
+        <span class="log-${level}">${message}</span>
+      `;
+      log.appendChild(entry);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function clearLog() {
+      const log = document.getElementById('test-log');
+      log.innerHTML = '';
+    }
+
+    function addOpportunity(opp) {
+      const grid = document.getElementById('opportunities-grid');
+
+      // Remove empty state if present
+      const emptyState = grid.querySelector('.empty-state');
+      if (emptyState) {
+        emptyState.remove();
+      }
+
+      const card = document.createElement('div');
+      card.className = 'opportunity-card';
+      card.innerHTML = `
+        <div class="opp-title">${opp.title || 'Untitled Opportunity'}</div>
+        <div class="opp-id">${opp.canonical_id || opp.id || 'No ID'}</div>
+        <div class="opp-field">
+          <span class="opp-field-label">Due Date</span>
+          <span class="opp-field-value">${opp.due_date || 'N/A'}</span>
+        </div>
+        <div class="opp-field">
+          <span class="opp-field-label">Agency</span>
+          <span class="opp-field-value">${opp.agency || 'N/A'}</span>
+        </div>
+        <div class="opp-field">
+          <span class="opp-field-label">Type</span>
+          <span class="opp-field-value">${opp.type || 'N/A'}</span>
+        </div>
+        ${opp.value ? `
+        <div class="opp-field">
+          <span class="opp-field-label">Value</span>
+          <span class="opp-field-value">${opp.value}</span>
+        </div>
+        ` : ''}
+      `;
+      grid.appendChild(card);
+
+      updateResultsCount();
+    }
+
+    function updateResultsCount(count) {
+      const countEl = document.getElementById('results-count');
+      const grid = document.getElementById('opportunities-grid');
+      const actualCount = count || grid.querySelectorAll('.opportunity-card').length;
+      countEl.textContent = `${actualCount} opportunit${actualCount === 1 ? 'y' : 'ies'}`;
+    }
+
+    async function viewConfig(sourceId) {
+      const section = document.getElementById('config-section');
+      const content = document.getElementById('config-content');
+
+      try {
+        const response = await fetch(`/sources/${sourceId}/config`);
+        const config = await response.json();
+        content.textContent = JSON.stringify(config, null, 2);
+        section.style.display = 'block';
+      } catch (error) {
+        alert('Failed to load config: ' + error.message);
+      }
+    }
+
+    function hideConfig() {
+      document.getElementById('config-section').style.display = 'none';
+    }
+
+    async function approveSource(sourceId) {
+      if (!confirm('Approve this source and export to NextBid Dev?')) return;
+
+      try {
+        const response = await fetch(`/sources/${sourceId}/approve`, {
+          method: 'POST'
+        });
+        const result = await response.json();
+
+        if (result.success) {
+          alert(`Source approved and exported!\nPath: ${result.path}`);
+          location.reload();
+        } else {
+          alert('Approval failed: ' + result.error);
+        }
+      } catch (error) {
+        alert('Error: ' + error.message);
+      }
+    }
+
+    async function rejectSource(sourceId) {
+      const reason = prompt('Reason for rejection (optional):');
+      if (reason === null) return; // Cancelled
+
+      try {
+        const response = await fetch(`/sources/${sourceId}/reject`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ reason })
+        });
+        const result = await response.json();
+
+        if (result.success) {
+          alert('Source rejected and returned to queue for re-learning.');
+          location.reload();
+        } else {
+          alert('Rejection failed: ' + result.error);
+        }
+      } catch (error) {
+        alert('Error: ' + error.message);
+      }
+    }
+
+    function runAllTests() {
+      alert('Running all tests... This feature will test all pending sources sequentially.');
+      // TODO: Implement batch testing
+    }
+  </script>
+</body>
+</html>

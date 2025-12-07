@@ -1,0 +1,441 @@
+<!-- Turbo for smooth SPA-like navigation -->
+<script type="module">
+  import hotwiredTurbo from 'https://cdn.skypack.dev/@hotwired/turbo'
+</script>
+
+<div class="sticky-wrapper">
+  <div class="header">
+    <a href="/" class="header-logo-link">
+      <img src="/images/nextbid-logo.png" alt="NextBid Logo" class="header-logo">
+    </a>
+    <div class="header-text">
+      <h1>NextBid Engine - <%= tradelineInfo.name %></h1>
+      <p><%= tradelineInfo.description %></p>
+    </div>
+    <div class="header-timers">
+      <div class="header-timer">
+        <div class="header-timer-value" id="discoveryTimer">--:--</div>
+        <div class="header-timer-label">Next Discovery</div>
+      </div>
+      <div class="header-timer">
+        <div class="header-timer-value" id="sowTimer">--:--</div>
+        <div class="header-timer-label">Next SOW Extraction</div>
+      </div>
+    </div>
+  </div>
+
+  <nav>
+    <div class="nav-left">
+      <!-- Settings Gear Dropdown -->
+      <div class="settings-dropdown">
+        <button class="action-btn settings-trigger" onclick="toggleSettingsMenu()" title="Settings">
+          <span style="font-size: 1.1rem;">⚙️</span>
+        </button>
+        <div class="settings-menu" id="settingsMenu">
+          <div class="settings-section">
+            <div class="settings-section-title">Display</div>
+            <label class="settings-item">
+              <span>Auto-refresh</span>
+              <div class="toggle-switch">
+                <input type="checkbox" id="autoRefreshToggle" checked onchange="toggleAutoRefresh()">
+                <span class="toggle-slider"></span>
+              </div>
+              <span id="autoRefreshStatus" class="settings-value">30s</span>
+            </label>
+          </div>
+          <div class="settings-divider"></div>
+          <div class="settings-section">
+            <div class="settings-section-title">System</div>
+            <a href="/alerts" class="settings-item">
+              <span>🚨 Alert Center</span>
+            </a>
+            <a href="/api-keys" class="settings-item">
+              <span>🔑 API Keys</span>
+            </a>
+            <a href="/logs" class="settings-item">
+              <span>📝 Logs</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <a href="/credentials" class="<%= currentPage === 'credentials' ? 'active' : '' %>">📊 NextBid Sources</a>
+      <a href="/opportunities" class="<%= currentPage === 'opportunities' ? 'active' : '' %>">📋 Opportunities</a>
+      <a href="/catalog" class="<%= currentPage && currentPage.startsWith('catalog') ? 'active' : '' %>">📦 Catalog</a>
+      <a href="/reports" class="<%= currentPage === 'reports' ? 'active' : '' %>">📈 Reports</a>
+    </div>
+    <div class="nav-right">
+      <% if (currentPage === 'opportunities') { %>
+        <!-- Opportunities action buttons -->
+        <% if (typeof pagination !== 'undefined') { %>
+          <div class="action-btn pagination-control">
+            <button onclick="goToPage(<%= pagination.currentPage - 1 %>)" <%= pagination.currentPage <= 1 ? 'disabled' : '' %>>‹</button>
+            <select onchange="changePageSize(this.value)">
+              <option value="25" <%= pagination.pageSize === 25 ? 'selected' : '' %>>25</option>
+              <option value="50" <%= pagination.pageSize === 50 ? 'selected' : '' %>>50</option>
+              <option value="100" <%= pagination.pageSize === 100 ? 'selected' : '' %>>100</option>
+              <option value="250" <%= pagination.pageSize === 250 ? 'selected' : '' %>>250</option>
+            </select>
+            <button onclick="goToPage(<%= pagination.currentPage + 1 %>)" <%= pagination.currentPage >= pagination.totalPages ? 'disabled' : '' %>>›</button>
+            <span class="page-info"><%= pagination.startIndex %>-<%= pagination.endIndex %> of <%= pagination.totalCount %></span>
+          </div>
+        <% } %>
+        <button onclick="toggleAdvancedFilters()" class="action-btn">🔍 Filters</button>
+        <a href="/opportunities?status=archived" class="action-btn">📁 Archive</a>
+      <% } else if (currentPage && currentPage.startsWith('catalog')) { %>
+        <!-- Catalog action buttons -->
+        <a href="/catalog/labor" class="action-btn <%= currentPage === 'catalog-labor' ? 'active' : '' %>">👷 Labor</a>
+        <a href="/catalog/materials" class="action-btn <%= currentPage === 'catalog-materials' ? 'active' : '' %>">🔧 Materials</a>
+        <a href="/catalog/competitors" class="action-btn <%= currentPage === 'catalog-competitors' ? 'active' : '' %>">🏢 Competitors</a>
+      <% } else if (currentPage === 'reports') { %>
+        <!-- Reports action buttons -->
+        <button onclick="window.print()" class="action-btn">🖨️ Print</button>
+        <button onclick="exportReport()" class="action-btn">📥 Export</button>
+      <% } else if (currentPage === 'credentials') { %>
+        <!-- Credentials toggle navigation -->
+        <%
+          const _selectedState = typeof selectedState !== 'undefined' ? selectedState : 'CA';
+          const _states = typeof states !== 'undefined' ? states : [];
+        %>
+        <div class="credentials-tabs">
+          <div class="state-dropdown-nav">
+            <select id="stateSelector" onchange="changeState(this.value)">
+              <% _states.forEach(function(state) { %>
+                <option value="<%= state.code %>" <%= state.code === _selectedState ? 'selected' : '' %>>
+                  <%= state.code %> - <%= state.name %>
+                </option>
+              <% }); %>
+            </select>
+          </div>
+          <button class="action-btn toggle-btn active" data-section="federal" onclick="toggleSection('federal')">🏛️ Federal</button>
+          <button class="action-btn toggle-btn active" data-section="state" onclick="toggleSection('state')">🏢 State</button>
+          <button class="action-btn toggle-btn active" data-section="local" onclick="toggleSection('local')">🏘️ Local</button>
+          <button class="action-btn add-source-nav" onclick="addNewSource()">+ Add Source</button>
+        </div>
+      <% } %>
+    </div>
+  </nav>
+</div>
+
+<style>
+  /* Logo Link */
+  .header-logo-link {
+    display: flex;
+    align-items: center;
+    transition: opacity 0.2s;
+  }
+  .header-logo-link:hover {
+    opacity: 0.85;
+  }
+
+  /* Header Countdown Timers */
+  .header-timers {
+    display: flex;
+    gap: 2rem;
+    margin-left: auto;
+  }
+  .header-timer {
+    text-align: center;
+  }
+  .header-timer-value {
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: white;
+    font-family: 'Segoe UI', monospace;
+    letter-spacing: 1px;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+  }
+  .header-timer-label {
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: white;
+    letter-spacing: 0.3px;
+    margin-top: 0.35rem;
+  }
+
+  /* Settings Dropdown Styles */
+  .settings-dropdown {
+    position: relative;
+  }
+  .settings-trigger {
+    padding: 0.4rem 0.6rem !important;
+  }
+  .settings-menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+    min-width: 220px;
+    z-index: 9999;
+    overflow: hidden;
+  }
+  .settings-menu.open {
+    display: block;
+  }
+  .settings-section {
+    padding: 0.5rem 0;
+  }
+  .settings-section-title {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 0.5rem 1rem 0.25rem;
+  }
+  .settings-menu .settings-item {
+    white-space: nowrap;
+    flex-wrap: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6rem 1rem;
+    color: #374151 !important;
+    text-decoration: none;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .settings-item:hover {
+    background: #f3f4f6;
+  }
+  .settings-value {
+    margin-left: auto;
+    font-size: 0.8rem;
+    color: #6b7280;
+  }
+  .settings-divider {
+    height: 1px;
+    background: #e5e7eb;
+    margin: 0.25rem 0;
+  }
+  /* Toggle Switch */
+  .toggle-switch {
+    position: relative;
+    width: 36px;
+    height: 20px;
+  }
+  .toggle-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+  .toggle-slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: #cbd5e1;
+    border-radius: 20px;
+    transition: 0.2s;
+  }
+  .toggle-slider:before {
+    position: absolute;
+    content: "";
+    height: 14px;
+    width: 14px;
+    left: 3px;
+    bottom: 3px;
+    background: white;
+    border-radius: 50%;
+    transition: 0.2s;
+  }
+  .toggle-switch input:checked + .toggle-slider {
+    background: #10b981;
+  }
+  .toggle-switch input:checked + .toggle-slider:before {
+    transform: translateX(16px);
+  }
+</style>
+
+<script>
+  // Settings menu toggle
+  function toggleSettingsMenu() {
+    const menu = document.getElementById('settingsMenu');
+    menu.classList.toggle('open');
+  }
+
+  // Close settings when clicking outside
+  document.addEventListener('click', (e) => {
+    const dropdown = document.querySelector('.settings-dropdown');
+    const menu = document.getElementById('settingsMenu');
+    if (dropdown && menu && !dropdown.contains(e.target)) {
+      menu.classList.remove('open');
+    }
+  });
+
+  // Global auto-refresh functionality
+  let autoRefreshEnabled = true;
+  let autoRefreshInterval = null;
+
+  // Pages that handle their own data loading (skip auto-refresh)
+  const skipAutoRefreshPages = ['/reports', '/credentials'];
+
+  function startAutoRefresh() {
+    // Skip auto-refresh on pages that load data via JS
+    if (skipAutoRefreshPages.some(page => window.location.pathname.startsWith(page))) {
+      return;
+    }
+
+    if (autoRefreshInterval) clearInterval(autoRefreshInterval);
+
+    autoRefreshInterval = setInterval(async () => {
+      if (!autoRefreshEnabled) return;
+
+      // Double-check we're not on a skip page (handles Turbo navigation)
+      if (skipAutoRefreshPages.some(page => window.location.pathname.startsWith(page))) {
+        return;
+      }
+
+      try {
+        const res = await fetch(window.location.href);
+        if (!res.ok) return;
+
+        const html = await res.text();
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(html, 'text/html');
+
+        // Update page-specific content areas
+        const updates = [
+          { selector: '.kpi-grid', flash: true },
+          { selector: '.container', flash: false },
+          { selector: '.stats-bar', flash: true },
+          { selector: '.opportunities', flash: false },
+          { selector: '.section', flash: false }
+        ];
+
+        updates.forEach(({ selector, flash }) => {
+          const newEl = doc.querySelector(selector);
+          const currentEl = document.querySelector(selector);
+          if (newEl && currentEl && newEl.innerHTML !== currentEl.innerHTML) {
+            currentEl.innerHTML = newEl.innerHTML;
+            if (flash) {
+              currentEl.style.transition = 'background 0.3s';
+              currentEl.style.background = 'rgba(16, 185, 129, 0.1)';
+              setTimeout(() => { currentEl.style.background = ''; }, 500);
+            }
+          }
+        });
+      } catch (err) {
+        // Silent fail on refresh
+      }
+    }, 30000);
+  }
+
+  function toggleAutoRefresh() {
+    autoRefreshEnabled = !autoRefreshEnabled;
+    const toggle = document.getElementById('autoRefreshToggle');
+    const status = document.getElementById('autoRefreshStatus');
+    if (toggle) toggle.checked = autoRefreshEnabled;
+    if (status) status.textContent = autoRefreshEnabled ? '30s' : 'OFF';
+  }
+
+  // Start on page load
+  startAutoRefresh();
+
+  // Pipeline Countdown Timers
+  function updatePipelineTimers() {
+    const now = new Date();
+    const hours = now.getHours();
+    const minutes = now.getMinutes();
+    const seconds = now.getSeconds();
+
+    // Discovery runs at 0,4,8,12,16,20 (every 4 hours)
+    const discoveryHours = [0, 4, 8, 12, 16, 20];
+    let nextDiscoveryHour = discoveryHours.find(h => h > hours);
+    if (nextDiscoveryHour === undefined) nextDiscoveryHour = discoveryHours[0] + 24;
+
+    const discoveryTarget = new Date(now);
+    discoveryTarget.setHours(nextDiscoveryHour % 24, 0, 0, 0);
+    if (nextDiscoveryHour >= 24) discoveryTarget.setDate(discoveryTarget.getDate() + 1);
+
+    const discoveryDiff = discoveryTarget - now;
+    const discoveryH = Math.floor(discoveryDiff / 3600000);
+    const discoveryM = Math.floor((discoveryDiff % 3600000) / 60000);
+    const discoveryS = Math.floor((discoveryDiff % 60000) / 1000);
+
+    // SOW runs at :00 and :30 (every 30 min)
+    let nextSOWMin = minutes < 30 ? 30 : 60;
+    const sowTarget = new Date(now);
+    if (nextSOWMin === 60) {
+      sowTarget.setHours(hours + 1, 0, 0, 0);
+    } else {
+      sowTarget.setMinutes(30, 0, 0);
+    }
+
+    const sowDiff = sowTarget - now;
+    const sowM = Math.floor(sowDiff / 60000);
+    const sowS = Math.floor((sowDiff % 60000) / 1000);
+
+    // Update displays
+    const discoveryEl = document.getElementById('discoveryTimer');
+    const sowEl = document.getElementById('sowTimer');
+
+    if (discoveryEl) {
+      if (discoveryH > 0) {
+        discoveryEl.textContent = discoveryH + 'h ' + discoveryM + 'm';
+      } else {
+        discoveryEl.textContent = discoveryM + 'm ' + discoveryS + 's';
+      }
+    }
+
+    if (sowEl) {
+      sowEl.textContent = sowM + 'm ' + sowS + 's';
+    }
+  }
+
+  // Update timers every second
+  updatePipelineTimers();
+  setInterval(updatePipelineTimers, 1000);
+</script>
+
+<style>
+  /* Credentials Tab Navigation */
+  .credentials-tabs {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .credentials-tabs .action-btn,
+  .credentials-tabs .toggle-btn {
+    padding: 0.4rem 0.85rem;
+    font-size: 0.8rem;
+    height: 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .state-dropdown-nav {
+    height: 30px;
+    display: flex;
+    align-items: center;
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 5px;
+    padding: 0.4rem 0.6rem;
+  }
+  .state-dropdown-nav select {
+    border: none;
+    background: transparent;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: white;
+    cursor: pointer;
+  }
+  .state-dropdown-nav select option {
+    color: #333;
+  }
+  .state-dropdown-nav select:focus {
+    outline: none;
+  }
+  .add-source-nav {
+    background: #10b981 !important;
+    border-color: #10b981 !important;
+    color: white !important;
+  }
+  .add-source-nav:hover {
+    background: #059669 !important;
+    border-color: #059669 !important;
+  }
+</style>

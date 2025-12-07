@@ -1,0 +1,30 @@
+{
+  "name": "nextbid-sources",
+  "version": "1.0.0",
+  "description": "AI-driven source finder and authenticator for NextBid - discovers, learns, and promotes new procurement portals",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "admin": "node admin/server.js",
+    "worker": "node worker/index.js",
+    "explorer": "node discovery/explorer.js",
+    "hunter": "node discovery/leadHunter.js",
+    "test-url": "node scripts/test-url.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.24.0",
+    "@supabase/supabase-js": "^2.39.0",
+    "puppeteer": "^21.6.0",
+    "puppeteer-extra": "^3.3.6",
+    "puppeteer-extra-plugin-stealth": "^2.11.2",
+    "node-cron": "^3.0.3",
+    "dotenv": "^16.3.1",
+    "uuid": "^9.0.0",
+    "express": "^4.18.2",
+    "ejs": "^3.1.9",
+    "ws": "^8.14.2",
+    "express-ws": "^5.0.2"
+  },
+  "author": "NextBid",
+  "license": "UNLICENSED"
+}

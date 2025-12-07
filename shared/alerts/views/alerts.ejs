@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Alert Center - NextBid Engine</title>
+  <link rel="icon" type="image/png" href="/images/nextbid-logo.png">
+  <style>
+    <%- include('partials/header-styles') %>
+    .container { max-width: 1400px; margin: 0 auto; padding: 0 2rem 2rem; }
+
+    /* Alert Cards */
+    .alerts-grid { display: flex; flex-direction: column; gap: 1rem; }
+
+    .alert-card {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      padding: 1.5rem;
+      border-left: 4px solid #6b7280;
+    }
+    .alert-card.severity-error { border-left-color: #ef4444; }
+    .alert-card.severity-warning { border-left-color: #f59e0b; }
+    .alert-card.severity-info { border-left-color: #3b82f6; }
+
+    .alert-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 0.75rem;
+    }
+    .alert-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #1f2937;
+      margin: 0;
+    }
+    .alert-source {
+      font-size: 0.85rem;
+      color: #6b7280;
+      margin-top: 0.25rem;
+    }
+    .alert-badge {
+      padding: 0.25rem 0.75rem;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .badge-error { background: #fef2f2; color: #dc2626; }
+    .badge-warning { background: #fffbeb; color: #d97706; }
+    .badge-info { background: #eff6ff; color: #2563eb; }
+
+    .alert-message {
+      color: #4b5563;
+      margin-bottom: 1rem;
+      line-height: 1.5;
+    }
+    .alert-details {
+      background: #f9fafb;
+      padding: 0.75rem;
+      border-radius: 6px;
+      font-family: monospace;
+      font-size: 0.85rem;
+      color: #6b7280;
+      margin-bottom: 1rem;
+      white-space: pre-wrap;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+    .alert-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      color: #9ca3af;
+    }
+    .alert-time { }
+
+    /* Resolve Form */
+    .resolve-form {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+    .resolve-form input[type="text"] {
+      padding: 0.4rem 0.75rem;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      width: 200px;
+    }
+    .resolve-btn {
+      padding: 0.4rem 1rem;
+      background: #10b981;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+    .resolve-btn:hover { background: #059669; }
+
+    /* Summary Cards */
+    .summary-row {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .summary-card {
+      background: white;
+      padding: 1.25rem 1.5rem;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+      flex: 1;
+      text-align: center;
+    }
+    .summary-count {
+      font-size: 2rem;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+    }
+    .summary-label { color: #6b7280; font-size: 0.9rem; }
+    .count-error { color: #ef4444; }
+    .count-warning { color: #f59e0b; }
+    .count-info { color: #3b82f6; }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .tab {
+      padding: 0.6rem 1.25rem;
+      background: white;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      text-decoration: none;
+      color: #4b5563;
+      font-weight: 500;
+    }
+    .tab.active {
+      background: #667eea;
+      color: white;
+      border-color: #667eea;
+    }
+    .tab:hover:not(.active) { background: #f3f4f6; }
+
+    /* History styles */
+    .resolved-card {
+      opacity: 0.7;
+      border-left-color: #10b981 !important;
+    }
+    .resolved-info {
+      background: #ecfdf5;
+      padding: 0.5rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      color: #047857;
+      margin-top: 0.75rem;
+    }
+
+    /* Empty state */
+    .empty-state {
+      text-align: center;
+      padding: 3rem;
+      color: #9ca3af;
+    }
+    .empty-state h3 { color: #6b7280; margin-bottom: 0.5rem; }
+
+    /* Alert row with message and button inline */
+    .alert-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 0.75rem;
+    }
+    .alert-message {
+      color: #4b5563;
+      flex: 1;
+    }
+
+    /* Details toggle button */
+    .details-toggle {
+      background: #f3f4f6;
+      border: 1px solid #d1d5db;
+      padding: 0.3rem 0.6rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      color: #4b5563;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .details-toggle:hover { background: #e5e7eb; }
+    .details-toggle.expanded { background: #e5e7eb; }
+
+    /* Resolve section */
+    .resolve-section {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 8px;
+      padding: 1rem;
+      margin-top: 0.75rem;
+    }
+    .resolve-section label {
+      display: block;
+      font-weight: 600;
+      color: #166534;
+      margin-bottom: 0.5rem;
+      font-size: 0.9rem;
+    }
+    .resolve-section textarea {
+      width: 100%;
+      min-height: 80px;
+      padding: 0.75rem;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      resize: vertical;
+      margin-bottom: 0.75rem;
+    }
+    .resolve-actions {
+      display: flex;
+      gap: 0.5rem;
+      justify-content: flex-end;
+    }
+    .cancel-btn {
+      padding: 0.5rem 1rem;
+      background: #f3f4f6;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    .cancel-btn:hover { background: #e5e7eb; }
+    .confirm-resolve-btn {
+      padding: 0.5rem 1rem;
+      background: #10b981;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+    .confirm-resolve-btn:hover { background: #059669; }
+  </style>
+  <script>
+    function toggleDetails(btn) {
+      const card = btn.closest('.alert-card');
+      const details = card.querySelector('.alert-details');
+      if (details.style.display === 'none') {
+        details.style.display = 'block';
+        btn.textContent = 'Hide Details';
+        btn.classList.add('expanded');
+      } else {
+        details.style.display = 'none';
+        btn.textContent = 'View Details';
+        btn.classList.remove('expanded');
+      }
+    }
+
+    function showResolveForm(btn) {
+      const card = btn.closest('.alert-card');
+      const section = card.querySelector('.resolve-section');
+      section.style.display = 'block';
+      btn.style.display = 'none';
+      section.querySelector('textarea').focus();
+    }
+
+    function hideResolveForm(btn) {
+      const card = btn.closest('.alert-card');
+      const section = card.querySelector('.resolve-section');
+      const resolveBtn = card.querySelector('.alert-meta .resolve-btn');
+      section.style.display = 'none';
+      resolveBtn.style.display = 'inline-block';
+    }
+  </script>
+</head>
+<body>
+  <%- include('partials/header', { currentPage: 'alerts', tradelineInfo: tradelineInfo }) %>
+
+  <div class="container">
+    <!-- Summary Row -->
+    <div class="summary-row">
+      <div class="summary-card">
+        <div class="summary-count count-error"><%= counts.error %></div>
+        <div class="summary-label">Errors</div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-count count-warning"><%= counts.warning %></div>
+        <div class="summary-label">Warnings</div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-count count-info"><%= counts.info %></div>
+        <div class="summary-label">Info</div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-count" style="color: #1f2937;"><%= counts.total %></div>
+        <div class="summary-label">Total Active</div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <a href="/alerts" class="tab <%= !showHistory ? 'active' : '' %>">Active Alerts (<%= counts.total %>)</a>
+      <a href="/alerts?history=true" class="tab <%= showHistory ? 'active' : '' %>">History</a>
+    </div>
+
+    <% if (!showHistory) { %>
+      <!-- Active Alerts -->
+      <div class="alerts-grid">
+        <% if (activeAlerts.length === 0) { %>
+          <div class="empty-state">
+            <h3>No Active Alerts</h3>
+            <p>All systems operating normally</p>
+          </div>
+        <% } else { %>
+          <% activeAlerts.forEach(alert => { %>
+            <div class="alert-card severity-<%= alert.severity %>">
+              <div class="alert-header">
+                <div>
+                  <h3 class="alert-title"><%= alert.title %></h3>
+                  <div class="alert-source"><%= alert.source_name %></div>
+                </div>
+                <span class="alert-badge badge-<%= alert.severity %>"><%= alert.severity %></span>
+              </div>
+
+              <div class="alert-row">
+                <% if (alert.details) { %>
+                  <button class="details-toggle" onclick="toggleDetails(this)">View Details</button>
+                <% } %>
+                <span class="alert-message"><%= alert.message %></span>
+              </div>
+              <% if (alert.details) { %>
+                <div class="alert-details" style="display: none;"><%= typeof alert.details === 'object' ? JSON.stringify(alert.details, null, 2) : alert.details %></div>
+              <% } %>
+
+              <div class="alert-meta">
+                <span class="alert-time">Created: <%= new Date(alert.created_at).toLocaleString() %></span>
+                <button class="resolve-btn" onclick="showResolveForm(this)">Resolve</button>
+              </div>
+
+              <div class="resolve-section" style="display: none;">
+                <form action="/alerts/<%= alert.id %>/resolve" method="POST">
+                  <label>What did you do to fix this?</label>
+                  <textarea name="resolution_notes" placeholder="Describe the fix..." required></textarea>
+                  <input type="hidden" name="resolved_by" value="admin">
+                  <div class="resolve-actions">
+                    <button type="button" class="cancel-btn" onclick="hideResolveForm(this)">Cancel</button>
+                    <button type="submit" class="confirm-resolve-btn">Confirm Resolution</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          <% }) %>
+        <% } %>
+      </div>
+    <% } else { %>
+      <!-- History -->
+      <div class="alerts-grid">
+        <% if (historyAlerts.length === 0) { %>
+          <div class="empty-state">
+            <h3>No Alert History</h3>
+            <p>Resolved alerts will appear here</p>
+          </div>
+        <% } else { %>
+          <% historyAlerts.forEach(alert => { %>
+            <div class="alert-card resolved-card">
+              <div class="alert-header">
+                <div>
+                  <h3 class="alert-title"><%= alert.title %></h3>
+                  <div class="alert-source"><%= alert.source_name %></div>
+                </div>
+                <span class="alert-badge badge-<%= alert.severity %>"><%= alert.severity %></span>
+              </div>
+
+              <div class="alert-message"><%= alert.message %></div>
+
+              <div class="resolved-info">
+                Resolved by <strong><%= alert.resolved_by %></strong>
+                on <%= new Date(alert.resolved_at).toLocaleString() %>
+                <% if (alert.resolution_notes) { %>
+                  <br>Notes: <%= alert.resolution_notes %>
+                <% } %>
+              </div>
+
+              <div class="alert-meta">
+                <span class="alert-time">Created: <%= new Date(alert.created_at).toLocaleString() %></span>
+              </div>
+            </div>
+          <% }) %>
+        <% } %>
+      </div>
+    <% } %>
+  </div>
+</body>
+</html>

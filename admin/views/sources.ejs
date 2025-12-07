@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Learned Sources - NextBid Sources</title>
+  <link rel="icon" type="image/png" href="/images/nextbid-logo.png">
+  <style>
+    <%- include('partials/header-styles') %>
+
+    .page-container { padding: 0; }
+
+    /* Status Filter Tabs */
+    .status-tabs {
+      display: flex;
+      background: #0f1628;
+      border-bottom: 1px solid #374151;
+      padding: 0 1rem;
+      overflow-x: auto;
+    }
+    .status-tab {
+      padding: 0.5rem 0.6rem;
+      color: #9ca3af;
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 500;
+      border-bottom: 2px solid transparent;
+      white-space: nowrap;
+      transition: all 0.2s;
+    }
+    .status-tab:hover {
+      color: #e4e4e7;
+      background: rgba(255,255,255,0.02);
+    }
+    .status-tab.active {
+      color: white;
+      border-bottom-color: #dc2626;
+      background: rgba(220, 38, 38, 0.1);
+    }
+    .status-tab .count {
+      display: inline-block;
+      background: rgba(255,255,255,0.1);
+      padding: 0.15rem 0.5rem;
+      border-radius: 10px;
+      font-size: 0.75rem;
+      margin-left: 0.5rem;
+    }
+    .status-tab.active .count {
+      background: rgba(220, 38, 38, 0.3);
+    }
+
+    /* Sources Grid */
+    .sources-container {
+      padding: 1.5rem;
+    }
+    .sources-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 1rem;
+    }
+
+    /* Source Card */
+    .source-card {
+      background: #16213e;
+      border-radius: 8px;
+      border: 1px solid #374151;
+      overflow: hidden;
+      transition: all 0.2s;
+      border-left: 4px solid transparent;
+    }
+    .source-card:hover {
+      border-color: #6b7280;
+      transform: translateY(-2px);
+    }
+    /* Platform Portal Stripes - using their brand colors */
+    .source-card.platform-opengov { border-left-color: #2563eb; } /* OpenGov blue */
+    .source-card.platform-sam { border-left-color: #16a34a; } /* SAM.gov green */
+    .source-card.platform-planetbids { border-left-color: #7c3aed; } /* PlanetBids purple */
+    .source-card.platform-bidnet { border-left-color: #dc2626; } /* BidNet red */
+    .source-card.platform-bonfire { border-left-color: #ea580c; } /* Bonfire orange */
+    .source-card.platform-ionwave { border-left-color: #0891b2; } /* IonWave cyan */
+    .source-card.platform-publicpurchase { border-left-color: #4f46e5; } /* PublicPurchase indigo */
+    .source-card.platform-bidexpress { border-left-color: #0d9488; } /* BidExpress teal */
+    .source-card.platform-periscope { border-left-color: #c026d3; } /* Periscope fuchsia */
+    .source-card.platform-jaggaer { border-left-color: #f59e0b; } /* Jaggaer amber */
+    .source-card.platform-unknown { border-left-color: #6b7280; } /* Unknown gray */
+    .source-header {
+      padding: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 1px solid #374151;
+    }
+    .source-name {
+      font-weight: 600;
+      color: #e4e4e7;
+      font-size: 1rem;
+      word-break: break-word;
+    }
+    .source-domain {
+      font-size: 0.8rem;
+      color: #9ca3af;
+      margin-top: 0.25rem;
+    }
+    .source-status {
+      padding: 0.25rem 0.75rem;
+      border-radius: 20px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .status-new { background: rgba(107, 114, 128, 0.2); color: #9ca3af; }
+    .status-queued { background: rgba(59, 130, 246, 0.2); color: #3b82f6; }
+    .status-validating { background: rgba(34, 211, 238, 0.2); color: #22d3ee; }
+    .status-validated { background: rgba(16, 185, 129, 0.2); color: #10b981; }
+    .status-navigated { background: rgba(59, 130, 246, 0.2); color: #3b82f6; }
+    .status-authenticating { background: rgba(139, 92, 246, 0.2); color: #8b5cf6; }
+    .status-authenticated { background: rgba(16, 185, 129, 0.2); color: #10b981; }
+    .status-navigating { background: rgba(236, 72, 153, 0.2); color: #ec4899; }
+    .status-discovery_found { background: rgba(34, 211, 238, 0.2); color: #22d3ee; }
+    .status-needs_review { background: rgba(245, 158, 11, 0.2); color: #f59e0b; }
+    .status-learning { background: rgba(168, 85, 247, 0.2); color: #a855f7; }
+    .status-extracting { background: rgba(99, 102, 241, 0.2); color: #6366f1; }
+    .status-in_testing { background: rgba(20, 184, 166, 0.2); color: #14b8a6; }
+    .status-ready { background: rgba(16, 185, 129, 0.2); color: #10b981; }
+    .status-rejected { background: rgba(239, 68, 68, 0.2); color: #ef4444; }
+    .status-deployed { background: rgba(34, 197, 94, 0.2); color: #22c55e; }
+    /* Failure statuses */
+    .status-auth_required, .status-needs_auth { background: rgba(245, 158, 11, 0.2); color: #f59e0b; }
+    .status-broken_page { background: rgba(249, 115, 22, 0.2); color: #f97316; }
+    .status-unreachable { background: rgba(107, 114, 128, 0.2); color: #6b7280; }
+    .status-no_listing_found { background: rgba(139, 92, 246, 0.2); color: #8b5cf6; }
+    .status-error { background: rgba(239, 68, 68, 0.2); color: #ef4444; }
+    .status-merged { background: rgba(107, 114, 128, 0.2); color: #6b7280; }
+
+    /* Product badges */
+    .product-badge {
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.65rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      margin-right: 0.5rem;
+    }
+    .product-nextbid { background: rgba(59, 130, 246, 0.2); color: #3b82f6; }
+    .product-nextbidder { background: rgba(245, 158, 11, 0.2); color: #f59e0b; }
+
+    .source-body {
+      padding: 1rem;
+    }
+    .source-meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+      font-size: 0.8rem;
+      color: #9ca3af;
+    }
+    .source-meta-item {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .source-meta-item strong {
+      color: #e4e4e7;
+    }
+
+    .source-actions {
+      padding: 0.75rem 1rem;
+      border-top: 1px solid #374151;
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    .btn {
+      padding: 0.4rem 0.75rem;
+      border-radius: 4px;
+      border: 1px solid #374151;
+      background: #0f1628;
+      color: #e4e4e7;
+      cursor: pointer;
+      font-size: 0.8rem;
+      transition: all 0.2s;
+    }
+    .btn:hover { background: #1a1a2e; border-color: #6b7280; }
+    .btn-primary { background: #dc2626; border-color: #dc2626; color: white; }
+    .btn-primary:hover { background: #b91c1c; }
+    .btn-success { background: #10b981; border-color: #10b981; color: white; }
+    .btn-success:hover { background: #059669; }
+    .btn-danger { background: #ef4444; border-color: #ef4444; color: white; }
+    .btn-danger:hover { background: #dc2626; }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 4rem 2rem;
+      background: #16213e;
+      border-radius: 8px;
+      border: 1px solid #374151;
+      grid-column: 1 / -1;
+    }
+    .empty-state p {
+      color: #9ca3af;
+      margin-bottom: 0.5rem;
+    }
+    .empty-state .hint {
+      font-size: 0.9rem;
+      color: #6b7280;
+    }
+
+    /* Import Modal */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.7);
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+    .modal-content {
+      background: #16213e;
+      border-radius: 8px;
+      border: 1px solid #374151;
+      padding: 1.5rem;
+      width: 90%;
+      max-width: 600px;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+    .modal-header h3 {
+      color: #e4e4e7;
+      margin: 0;
+    }
+    .modal-close {
+      background: none;
+      border: none;
+      color: #9ca3af;
+      font-size: 1.5rem;
+      cursor: pointer;
+    }
+    .modal-body textarea {
+      width: 100%;
+      height: 200px;
+      background: #0f1628;
+      border: 1px solid #374151;
+      border-radius: 4px;
+      color: #e4e4e7;
+      padding: 0.75rem;
+      font-family: monospace;
+      resize: vertical;
+    }
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.5rem;
+      margin-top: 1rem;
+    }
+
+  </style>
+</head>
+<body>
+  <%- include('partials/header', {
+    currentPage: 'sources',
+    currentCategory: typeof currentCategory !== 'undefined' ? currentCategory : 'all',
+    workerCount: typeof workerCount !== 'undefined' ? workerCount : 0,
+    queueCount: typeof queueCount !== 'undefined' ? queueCount : 0
+  }) %>
+
+  <div class="page-container">
+    <!-- Status Tabs - Stage-based workflow -->
+    <div class="status-tabs">
+      <% const currentStat = typeof currentStatus !== 'undefined' ? currentStatus : 'all'; %>
+      <% const catParam = typeof currentCategory !== 'undefined' && currentCategory !== 'all' ? '&category=' + currentCategory : ''; %>
+      <a href="/sources?status=all<%= catParam %>" class="status-tab <%= currentStat === 'all' ? 'active' : '' %>">
+        All <span class="count"><%= statusCounts.all %></span>
+      </a>
+      <a href="/sources?status=new<%= catParam %>" class="status-tab <%= currentStat === 'new' ? 'active' : '' %>">
+        New <span class="count"><%= statusCounts.new || 0 %></span>
+      </a>
+      <a href="/sources?status=pending<%= catParam %>" class="status-tab <%= currentStat === 'pending' ? 'active' : '' %>">
+        Pending <span class="count"><%= statusCounts.pending || 0 %></span>
+      </a>
+      <a href="/sources?status=validated<%= catParam %>" class="status-tab <%= currentStat === 'validated' ? 'active' : '' %>">
+        Validated <span class="count"><%= statusCounts.validated || 0 %></span>
+      </a>
+      <a href="/sources?status=navigated<%= catParam %>" class="status-tab <%= currentStat === 'navigated' ? 'active' : '' %>">
+        Navigated <span class="count"><%= statusCounts.navigated || 0 %></span>
+      </a>
+      <a href="/sources?status=learned<%= catParam %>" class="status-tab <%= currentStat === 'learned' ? 'active' : '' %>">
+        Learned <span class="count"><%= statusCounts.learned || 0 %></span>
+      </a>
+      <a href="/sources?status=extracted<%= catParam %>" class="status-tab <%= currentStat === 'extracted' ? 'active' : '' %>">
+        Extracted <span class="count"><%= statusCounts.extracted || 0 %></span>
+      </a>
+      <a href="/sources?status=deployed<%= catParam %>" class="status-tab <%= currentStat === 'deployed' ? 'active' : '' %>">
+        Deployed <span class="count"><%= statusCounts.deployed || 0 %></span>
+      </a>
+      <a href="/sources?status=failed<%= catParam %>" class="status-tab <%= currentStat === 'failed' ? 'active' : '' %>">
+        Failed <span class="count"><%= statusCounts.failed || 0 %></span>
+      </a>
+      <a href="/sources?status=archived<%= catParam %>" class="status-tab <%= currentStat === 'archived' ? 'active' : '' %>">
+        Archived <span class="count"><%= statusCounts.archived || 0 %></span>
+      </a>
+    </div>
+
+    <!-- Sources Grid -->
+    <div class="sources-container">
+      <div class="sources-grid">
+        <% if (!sources || sources.length === 0) { %>
+          <div class="empty-state">
+            <p>No sources found.</p>
+            <p class="hint">Click "Import URLs" to add new sources, or adjust your filters.</p>
+          </div>
+        <% } else { %>
+          <% sources.forEach(source => { %>
+            <%
+              const status = (source.status || 'new').toLowerCase();
+              // Parse review_notes to get procurement platform
+              let procurementPlatform = null;
+              try {
+                const notes = typeof source.review_notes === 'string' ? JSON.parse(source.review_notes) : source.review_notes;
+                if (notes && notes.navigation && notes.navigation.platform) {
+                  procurementPlatform = notes.navigation.platform;
+                }
+              } catch(e) {}
+              // Descriptive status labels
+              const statusLabels = {
+                'new': 'New',
+                'queued': 'In Queue',
+                'validating': 'Validating',
+                'validated': 'Site OK',
+                'navigating': 'Mapping Site',
+                'navigated': 'Path Found',
+                'learning': 'Learning',
+                'extracting': 'Extracting',
+                'auth_required': 'Needs Login',
+                'needs_auth': 'Needs Login',
+                'broken_page': 'Broken Page',
+                'unreachable': 'Unreachable',
+                'no_listing_found': 'No Listings',
+                'pending_duplicate': 'Possible Duplicate',
+                'related_domain': 'Related Domain',
+                'authenticated': 'Authenticated',
+                'discovery_found': 'Bids Found',
+                'needs_review': 'Review Needed',
+                'in_testing': 'Testing',
+                'ready': 'Ready',
+                'rejected': 'Rejected',
+                'deployed': 'Deployed',
+                'merged': 'Merged',
+                'error': 'Error'
+              };
+              const statusLabel = statusLabels[status] || status;
+              // Convert platform name to CSS class (lowercase, no spaces)
+              const platformClass = procurementPlatform ? 'platform-' + procurementPlatform.toLowerCase().replace(/[^a-z0-9]/g, '') : '';
+            %>
+            <div class="source-card <%= platformClass %>" data-source-id="<%= source.id %>">
+              <div class="source-header">
+                <div>
+                  <div class="source-name"><%= source.display_name || source.name || source.domain %></div>
+                  <div class="source-domain"><%= source.listing_url ? source.listing_url.replace(/^https?:\/\//, '').substring(0, 50) + (source.listing_url.length > 60 ? '...' : '') : source.domain %></div>
+                </div>
+                <div>
+                  <% if (source.product) { %>
+                  <span class="product-badge product-<%= source.product.toLowerCase() %>"><%= source.product %></span>
+                  <% } %>
+                  <span class="source-status status-<%= status.replace(/ /g, '_') %>">
+                    <%= statusLabel %>
+                  </span>
+                </div>
+              </div>
+              <div class="source-body">
+                <div class="source-meta">
+                  <div class="source-meta-item">
+                    <span>Type:</span>
+                    <strong><%= source.platform_guess || 'Unknown' %></strong>
+                  </div>
+                  <% if (procurementPlatform) { %>
+                  <div class="source-meta-item">
+                    <span>Portal:</span>
+                    <strong style="color: #10b981;"><%= procurementPlatform %></strong>
+                  </div>
+                  <% } %>
+                  <div class="source-meta-item">
+                    <span>Auth:</span>
+                    <strong><%= source.auth_required ? 'Required' : 'None' %></strong>
+                  </div>
+                  <div class="source-meta-item">
+                    <span>Opps:</span>
+                    <strong><%= source.relevant_opps_count || 0 %></strong>
+                  </div>
+                  <div class="source-meta-item">
+                    <span>Added:</span>
+                    <strong><%= source.created_at ? new Date(source.created_at).toLocaleDateString() : 'N/A' %></strong>
+                  </div>
+                </div>
+              </div>
+              <div class="source-actions">
+                <button class="btn" onclick="queueSource('<%= source.id %>')">Add to Queue</button>
+                <button class="btn" onclick="viewDetails('<%= source.id %>')">Details</button>
+                <a href="<%= source.listing_url || ('https://' + source.domain) %>" target="_blank" class="btn" title="Open site in new tab">Visit</a>
+                <% if (source.status === 'ready') { %>
+                  <button class="btn btn-success" onclick="deploySource('<%= source.id %>')">Deploy</button>
+                <% } %>
+                <% if (source.status === 'needs_review') { %>
+                  <button class="btn btn-primary" onclick="reviewSource('<%= source.id %>')">Review</button>
+                <% } %>
+              </div>
+            </div>
+          <% }) %>
+        <% } %>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import Modal -->
+  <div class="modal" id="import-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Import URLs</h3>
+        <button class="modal-close" onclick="hideImportModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="color: #9ca3af; margin-bottom: 0.75rem;">
+          Enter one URL per line, or paste JSON array of objects with domain/display_name fields.
+        </p>
+        <textarea id="import-textarea" placeholder="https://example.gov/procurement&#10;https://city.gov/bids&#10;..."></textarea>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" onclick="hideImportModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="importDomains()">Import</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Source Actions
+    async function queueSource(sourceId) {
+      try {
+        const response = await fetch(`/sources/${sourceId}/queue`, { method: 'POST' });
+        const result = await response.json();
+        if (result.success) {
+          location.reload();
+        } else {
+          alert('Failed: ' + result.error);
+        }
+      } catch (error) {
+        alert('Error: ' + error.message);
+      }
+    }
+
+    // Alias for backward compatibility with existing buttons
+    function viewDetails(sourceId) {
+      viewSourceDetails(sourceId);
+    }
+
+    async function deploySource(sourceId) {
+      if (!confirm('Deploy this source to NextBid Dev?')) return;
+      try {
+        const response = await fetch(`/sources/${sourceId}/status`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: 'deployed' })
+        });
+        const result = await response.json();
+        if (result.success) {
+          alert('Source deployed!');
+          location.reload();
+        } else {
+          alert('Failed: ' + result.error);
+        }
+      } catch (error) {
+        alert('Error: ' + error.message);
+      }
+    }
+
+    function reviewSource(sourceId) {
+      window.location.href = `/testing?source=${sourceId}`;
+    }
+
+    // Import Modal
+    function showImportModal() {
+      document.getElementById('import-modal').style.display = 'flex';
+    }
+
+    function hideImportModal() {
+      document.getElementById('import-modal').style.display = 'none';
+    }
+
+    function generateDisplayName(domain) {
+      try {
+        return domain
+          .replace(/^www\./, '')
+          .replace(/\.(gov|org|com|net|edu|us)$/, '')
+          .replace(/\./g, ' ')
+          .split(/[-_\s]/)
+          .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+          .join(' ');
+      } catch {
+        return domain;
+      }
+    }
+
+    async function importDomains() {
+      const textarea = document.getElementById('import-textarea');
+      const text = textarea.value.trim();
+
+      if (!text) {
+        alert('Please enter domains to import');
+        return;
+      }
+
+      let domains;
+      try {
+        domains = JSON.parse(text);
+      } catch {
+        domains = text.split('\n')
+          .map(line => line.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, ''))
+          .filter(line => line && line.includes('.'))
+          .map(domain => ({
+            domain,
+            display_name: generateDisplayName(domain)
+          }));
+      }
+
+      if (!Array.isArray(domains) || domains.length === 0) {
+        alert('No valid domains found');
+        return;
+      }
+
+      try {
+        const response = await fetch('/sources/import', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ domains })
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+          alert(`Imported ${result.count} domains`);
+          location.reload();
+        } else {
+          alert('Import failed: ' + result.error);
+        }
+      } catch (error) {
+        alert('Import error: ' + error.message);
+      }
+    }
+
+    // Modal keyboard handling (import modal only - details modal handled by partial)
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        hideImportModal();
+      }
+    });
+
+    document.getElementById('import-modal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'import-modal') hideImportModal();
+    });
+
+    // Source filtering
+    function filterSources(searchText) {
+      const query = searchText.toLowerCase().trim();
+      const cards = document.querySelectorAll('.source-card');
+
+      cards.forEach(card => {
+        const name = card.querySelector('.source-name')?.textContent.toLowerCase() || '';
+        const domain = card.querySelector('.source-domain')?.textContent.toLowerCase() || '';
+
+        if (!query || name.includes(query) || domain.includes(query)) {
+          card.style.display = '';
+        } else {
+          card.style.display = 'none';
+        }
+      });
+
+      // Show/hide empty state
+      const visibleCards = document.querySelectorAll('.source-card[style=""], .source-card:not([style])');
+      const emptyState = document.querySelector('.empty-state');
+      if (emptyState && cards.length > 0) {
+        // Don't modify original empty state
+      }
+    }
+  </script>
+
+  <%- include('partials/source-details-modal') %>
+</body>
+</html>

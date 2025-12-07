@@ -1,0 +1,1699 @@
+{
+  "metadata": {
+    "state": "CA",
+    "source": "Regional PDF Lists",
+    "created": "2025-12-04",
+    "updated": "2025-12-04",
+    "total_sources": 210
+  },
+  "sources": [
+    {
+      "name": "Sacramento County",
+      "type": "county",
+      "region": "Sacramento Valley",
+      "url": "https://procurement.saccounty.gov",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Yolo County",
+      "type": "county",
+      "region": "Sacramento Valley",
+      "url": "https://www.yolocounty.org/general-government/financial-services/purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Placer County",
+      "type": "county",
+      "region": "Sacramento Valley",
+      "url": "https://www.placer.ca.gov/2213/Procurement",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "El Dorado County",
+      "type": "county",
+      "region": "Sacramento Valley",
+      "url": "https://edcgov.us/Government/Procurement",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Solano County",
+      "type": "county",
+      "region": "Sacramento Valley",
+      "url": "https://www.solanocounty.com/depts/genserv/purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of Sacramento",
+      "type": "city",
+      "region": "Sacramento Valley",
+      "url": "https://pbsystem.planetbids.com/portal/15300/portal-home",
+      "platform": "planetbids",
+      "planetbids_id": "15300"
+    },
+    {
+      "name": "City of Roseville",
+      "type": "city",
+      "region": "Sacramento Valley",
+      "url": "https://www.roseville.ca.us/government/finance/bids_rfps",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of Elk Grove",
+      "type": "city",
+      "region": "Sacramento Valley",
+      "url": "https://www.elkgrovecity.org/bids",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of Folsom",
+      "type": "city",
+      "region": "Sacramento Valley",
+      "url": "https://www.folsom.ca.us/government/bids-and-rfps",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of Citrus Heights",
+      "type": "city",
+      "region": "Sacramento Valley",
+      "url": "https://www.citrusheights.net/296/Bids-RFPs",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of Davis",
+      "type": "city",
+      "region": "Sacramento Valley",
+      "url": "https://cityofdavis.org/business/bids",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of Woodland",
+      "type": "city",
+      "region": "Sacramento Valley",
+      "url": "https://cityofwoodland.org/297/Bids-RFPs",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of Napa",
+      "type": "city",
+      "region": "Sacramento Valley",
+      "url": "https://www.cityofnapa.org/289/Purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of Santa Rosa",
+      "type": "city",
+      "region": "Sacramento Valley",
+      "url": "https://srcity.org/1164/Bids-Proposals",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of Fairfield",
+      "type": "city",
+      "region": "Sacramento Valley",
+      "url": "https://www.fairfield.ca.gov/government/city-departments/finance/bids-proposals",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of Vacaville",
+      "type": "city",
+      "region": "Sacramento Valley",
+      "url": "https://www.ci.vacaville.ca.us/departments/finance/purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "SMUD",
+      "type": "utility",
+      "region": "Sacramento Valley",
+      "url": "https://pbsystem.planetbids.com/portal/73214/portal-home",
+      "platform": "planetbids",
+      "planetbids_id": "73214"
+    },
+    {
+      "name": "SacRT",
+      "type": "transit",
+      "region": "Sacramento Valley",
+      "url": "https://pbsystem.planetbids.com/portal/27610/portal-home",
+      "platform": "planetbids",
+      "planetbids_id": "27610"
+    },
+    {
+      "name": "Sacramento Airport (SMF)",
+      "type": "transit",
+      "region": "Sacramento Valley",
+      "url": "https://sacramento.aero/scas/business/opportunities/bids__rfps",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "San Juan Unified",
+      "type": "school_district",
+      "region": "Sacramento Valley",
+      "url": "https://pbsystem.planetbids.com/portal/41665/portal-home",
+      "platform": "planetbids",
+      "planetbids_id": "41665"
+    },
+    {
+      "name": "Sacramento City USD",
+      "type": "school_district",
+      "region": "Sacramento Valley",
+      "url": "https://www.scusd.edu/bids-and-rfps",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "San Francisco County",
+      "type": "county",
+      "region": "Bay Area",
+      "url": "https://sfcitypartner.sfgov.org",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Alameda County",
+      "type": "county",
+      "region": "Bay Area",
+      "url": "https://www.acgov.org/gsa/purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Contra Costa County",
+      "type": "county",
+      "region": "Bay Area",
+      "url": "https://www.contracosta.ca.gov/477/Purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Santa Clara County",
+      "type": "county",
+      "region": "Bay Area",
+      "url": "https://procurement.sccgov.org",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "San Mateo County",
+      "type": "county",
+      "region": "Bay Area",
+      "url": "https://www.smcgov.org/procurement",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Marin County",
+      "type": "county",
+      "region": "Bay Area",
+      "url": "https://www.marincounty.org/depts/ad/purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Sonoma County",
+      "type": "county",
+      "region": "Bay Area",
+      "url": "https://sonomacounty.ca.gov/administrative-support-and-fiscal-services/general-services/purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of Oakland",
+      "type": "city",
+      "region": "Bay Area",
+      "url": "https://www.oaklandca.gov/departments/contracts-and-compliance",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of San Jose",
+      "type": "city",
+      "region": "Bay Area",
+      "url": "https://www.sanjoseca.gov/your-government/departments/finance/purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of Berkeley",
+      "type": "city",
+      "region": "Bay Area",
+      "url": "https://berkeleyca.gov/projects/bids-requests-proposals",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of Fremont",
+      "type": "city",
+      "region": "Bay Area",
+      "url": "https://pbsystem.planetbids.com/portal/34300/portal-home",
+      "platform": "planetbids",
+      "planetbids_id": "34300"
+    },
+    {
+      "name": "City of Palo Alto",
+      "type": "city",
+      "region": "Bay Area",
+      "url": "https://www.cityofpaloalto.org/Departments/Administrative-Services/Procurement",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of Santa Clara",
+      "type": "city",
+      "region": "Bay Area",
+      "url": "https://www.santaclaraca.gov/our-city/departments-a-f/finance/purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of Sunnyvale",
+      "type": "city",
+      "region": "Bay Area",
+      "url": "https://pbsystem.planetbids.com/portal/49300/portal-home",
+      "platform": "planetbids",
+      "planetbids_id": "49300"
+    },
+    {
+      "name": "City of Hayward",
+      "type": "city",
+      "region": "Bay Area",
+      "url": "https://www.hayward-ca.gov/your-government/bids-rfps",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of Concord",
+      "type": "city",
+      "region": "Bay Area",
+      "url": "https://www.cityofconcord.org/bids.aspx",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "BART",
+      "type": "transit",
+      "region": "Bay Area",
+      "url": "https://bart.ionwave.net",
+      "platform": "ionwave",
+      "planetbids_id": null
+    },
+    {
+      "name": "AC Transit",
+      "type": "transit",
+      "region": "Bay Area",
+      "url": "https://pbsystem.planetbids.com/portal/36070/portal-home",
+      "platform": "planetbids",
+      "planetbids_id": "36070"
+    },
+    {
+      "name": "SamTrans/Caltrain",
+      "type": "transit",
+      "region": "Bay Area",
+      "url": "https://pbsystem.planetbids.com/portal/39430/portal-home",
+      "platform": "planetbids",
+      "planetbids_id": "39430"
+    },
+    {
+      "name": "VTA",
+      "type": "transit",
+      "region": "Bay Area",
+      "url": "https://www.vta.org/solicitations-contracts",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "SFMTA",
+      "type": "transit",
+      "region": "Bay Area",
+      "url": "https://www.sfmta.com/doing-business/how-to-participate",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "SFO Airport",
+      "type": "transit",
+      "region": "Bay Area",
+      "url": "https://www.flysfo.com/business-at-sfo",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Oakland Airport",
+      "type": "transit",
+      "region": "Bay Area",
+      "url": "https://www.oaklandairport.com/business/bids-rfps",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "EBMUD",
+      "type": "water_district",
+      "region": "Bay Area",
+      "url": "https://www.ebmud.com/business-center",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "SFPUC",
+      "type": "water_district",
+      "region": "Bay Area",
+      "url": "https://sfpuc.org/contracts",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Fresno County",
+      "type": "county",
+      "region": "Central Valley",
+      "url": "https://www.co.fresno.ca.us/departments/internal-services/operations-and-procurement",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Kern County",
+      "type": "county",
+      "region": "Central Valley",
+      "url": "https://www.kerncounty.com/government/general-services/purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Stanislaus County",
+      "type": "county",
+      "region": "Central Valley",
+      "url": "https://www.stancounty.com/gsa/purchasing/",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Merced County",
+      "type": "county",
+      "region": "Central Valley",
+      "url": "https://www.countyofmerced.com/DocumentCenter/View/267/bidopportunities",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Madera County",
+      "type": "county",
+      "region": "Central Valley",
+      "url": "https://www.maderacounty.com/government/general-services/purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Tulare County",
+      "type": "county",
+      "region": "Central Valley",
+      "url": "https://tularecounty.ca.gov/purchasing/",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Kings County",
+      "type": "county",
+      "region": "Central Valley",
+      "url": "https://www.countyofkings.com/departments/finance/purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of Fresno",
+      "type": "city",
+      "region": "Central Valley",
+      "url": "https://pbsystem.planetbids.com/portal/49670/portal-home",
+      "platform": "planetbids",
+      "planetbids_id": "49670"
+    },
+    {
+      "name": "City of Bakersfield",
+      "type": "city",
+      "region": "Central Valley",
+      "url": "https://www.bakersfieldcity.us/240/Purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of Modesto",
+      "type": "city",
+      "region": "Central Valley",
+      "url": "https://www.modestogov.com/bids",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of Merced",
+      "type": "city",
+      "region": "Central Valley",
+      "url": "https://www.cityofmerced.org/departments/purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of Madera",
+      "type": "city",
+      "region": "Central Valley",
+      "url": "https://www.madera.gov/home/bids-rfps",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of Visalia",
+      "type": "city",
+      "region": "Central Valley",
+      "url": "https://www.visalia.city/business/purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of Hanford",
+      "type": "city",
+      "region": "Central Valley",
+      "url": "https://www.cityofhanfordca.com/bids.aspx",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of Clovis",
+      "type": "city",
+      "region": "Central Valley",
+      "url": "https://cityofclovis.com/finance/purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "PG&E",
+      "type": "utility",
+      "region": "Central Valley",
+      "url": "https://www.pge.com/purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Turlock Irrigation District",
+      "type": "utility",
+      "region": "Central Valley",
+      "url": "https://www.tid.org/about-tid/doing-business-with-tid",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Modesto Irrigation District",
+      "type": "utility",
+      "region": "Central Valley",
+      "url": "https://www.mid.org/purchasing/",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Fresno Metropolitan Flood Control District",
+      "type": "special_district",
+      "region": "Central Valley",
+      "url": "https://www.fresnofloodcontrol.org/doing-business",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Fresno Irrigation District",
+      "type": "water_district",
+      "region": "Central Valley",
+      "url": "https://fresnoirrigation.com",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Madera Irrigation District",
+      "type": "water_district",
+      "region": "Central Valley",
+      "url": "https://www.madera-id.org",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Merced Irrigation District",
+      "type": "water_district",
+      "region": "Central Valley",
+      "url": "https://www.mercedid.org/bids",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Tulare Irrigation District",
+      "type": "water_district",
+      "region": "Central Valley",
+      "url": "https://tulareid.org",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Kern Delta Water District",
+      "type": "water_district",
+      "region": "Central Valley",
+      "url": "https://kerndelta.org",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Kern County Water Agency",
+      "type": "water_district",
+      "region": "Central Valley",
+      "url": "https://www.kcwa.com",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Kings County Water District",
+      "type": "water_district",
+      "region": "Central Valley",
+      "url": "https://www.kcwd.org",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Fresno Area Express",
+      "type": "transit",
+      "region": "Central Valley",
+      "url": "https://www.fresno.gov/transportation/fax/",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Golden Empire Transit",
+      "type": "transit",
+      "region": "Central Valley",
+      "url": "https://www.getbus.org/departments/bids-rfps/",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Modesto Area Express",
+      "type": "transit",
+      "region": "Central Valley",
+      "url": "https://www.modestoareaexpress.com",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Merced County Transit",
+      "type": "transit",
+      "region": "Central Valley",
+      "url": "https://mercedthebus.com/bids-rfps",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Fresno Yosemite International Airport",
+      "type": "transit",
+      "region": "Central Valley",
+      "url": "https://flyfresno.com/business-opportunities/",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Meadows Field Airport",
+      "type": "transit",
+      "region": "Central Valley",
+      "url": "https://www.kerncounty.com/government/airport",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Fresno USD",
+      "type": "school_district",
+      "region": "Central Valley",
+      "url": "https://www.fresnou.org/dept/bidopportunities",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Clovis USD",
+      "type": "school_district",
+      "region": "Central Valley",
+      "url": "https://www.cusd.com/purchasing.aspx",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Bakersfield City School District",
+      "type": "school_district",
+      "region": "Central Valley",
+      "url": "https://www.bcsd.com/Page/126",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Kern High School District",
+      "type": "school_district",
+      "region": "Central Valley",
+      "url": "https://www.kernhigh.org/apps/pages/bids",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Merced Union High School District",
+      "type": "school_district",
+      "region": "Central Valley",
+      "url": "https://www.muhsd.org/departments/business-services/purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Stanislaus Union School District",
+      "type": "school_district",
+      "region": "Central Valley",
+      "url": "https://www.stanunion.k12.ca.us",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Tulare City School District",
+      "type": "school_district",
+      "region": "Central Valley",
+      "url": "https://www.tcsdk8.org/departments/purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Fresno County Superior Court",
+      "type": "court",
+      "region": "Central Valley",
+      "url": "https://www.fresno.courts.ca.gov/general-info/purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Kern County Superior Court",
+      "type": "court",
+      "region": "Central Valley",
+      "url": "https://www.kern.courts.ca.gov/online-services/purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Stanislaus County Superior Court",
+      "type": "court",
+      "region": "Central Valley",
+      "url": "https://www.stanislaus.courts.ca.gov/",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Merced County Superior Court",
+      "type": "court",
+      "region": "Central Valley",
+      "url": "https://www.merced.courts.ca.gov",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Tulare County Superior Court",
+      "type": "court",
+      "region": "Central Valley",
+      "url": "https://www.tulare.courts.ca.gov",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Kings County Superior Court",
+      "type": "court",
+      "region": "Central Valley",
+      "url": "https://www.kings.courts.ca.gov",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Los Angeles County",
+      "type": "county",
+      "region": "Southern California",
+      "url": "https://camisvr.co.la.ca.us",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Orange County",
+      "type": "county",
+      "region": "Southern California",
+      "url": "https://cpo.ocgov.com",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Riverside County",
+      "type": "county",
+      "region": "Southern California",
+      "url": "https://purchasing.co.riverside.ca.us",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "San Bernardino County",
+      "type": "county",
+      "region": "Southern California",
+      "url": "https://wp.sbcounty.gov/purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Ventura County",
+      "type": "county",
+      "region": "Southern California",
+      "url": "https://www.ventura.org/general-services-agency/procurement",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of Los Angeles (RAMP)",
+      "type": "city",
+      "region": "Southern California",
+      "url": "https://www.rampla.org/s/",
+      "platform": "ramp",
+      "planetbids_id": null
+    },
+    {
+      "name": "City of Long Beach",
+      "type": "city",
+      "region": "Southern California",
+      "url": "https://longbeach.gov/finance/doing-business/bids-rfps-rfis",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of Anaheim",
+      "type": "city",
+      "region": "Southern California",
+      "url": "https://pbsystem.planetbids.com/portal/38100/portal-home",
+      "platform": "planetbids",
+      "planetbids_id": "38100"
+    },
+    {
+      "name": "City of Santa Ana",
+      "type": "city",
+      "region": "Southern California",
+      "url": "https://www.santa-ana.org/purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of Irvine",
+      "type": "city",
+      "region": "Southern California",
+      "url": "https://pbsystem.planetbids.com/portal/30300/portal-home",
+      "platform": "planetbids",
+      "planetbids_id": "30300"
+    },
+    {
+      "name": "City of Huntington Beach",
+      "type": "city",
+      "region": "Southern California",
+      "url": "https://huntingtonbeachca.gov/government/departments/finance/purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of Pasadena",
+      "type": "city",
+      "region": "Southern California",
+      "url": "https://pbsystem.planetbids.com/portal/40200/portal-home",
+      "platform": "planetbids",
+      "planetbids_id": "40200"
+    },
+    {
+      "name": "City of Burbank",
+      "type": "city",
+      "region": "Southern California",
+      "url": "https://pbsystem.planetbids.com/portal/31500/portal-home",
+      "platform": "planetbids",
+      "planetbids_id": "31500"
+    },
+    {
+      "name": "City of Glendale",
+      "type": "city",
+      "region": "Southern California",
+      "url": "https://www.glendaleca.gov/government/departments/finance/purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of Riverside",
+      "type": "city",
+      "region": "Southern California",
+      "url": "https://riversideca.gov/bids",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of San Bernardino",
+      "type": "city",
+      "region": "Southern California",
+      "url": "https://sbcity.org/services/purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "LADWP",
+      "type": "utility",
+      "region": "Southern California",
+      "url": "https://www.ladwp.com",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "SCE",
+      "type": "utility",
+      "region": "Southern California",
+      "url": "https://www.sce.com/partners/suppliers",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "SoCal Gas",
+      "type": "utility",
+      "region": "Southern California",
+      "url": "https://www.socalgas.com/for-your-business/supplier-programs",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "MWD",
+      "type": "water_district",
+      "region": "Southern California",
+      "url": "https://mwdh2o.com/doing-business/",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Irvine Ranch Water District",
+      "type": "water_district",
+      "region": "Southern California",
+      "url": "https://www.irwd.com",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Eastern Municipal Water District",
+      "type": "water_district",
+      "region": "Southern California",
+      "url": "https://www.emwd.org/business/bidding-opportunities",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "West Basin Municipal Water District",
+      "type": "water_district",
+      "region": "Southern California",
+      "url": "https://www.westbasin.org/",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Orange County Sanitation District",
+      "type": "water_district",
+      "region": "Southern California",
+      "url": "https://www.ocsan.gov/how-do-i/do-business/bidding-opportunities",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Los Angeles Sanitation & Environment",
+      "type": "water_district",
+      "region": "Southern California",
+      "url": "https://lacitysan.org/",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "LA Metro",
+      "type": "transit",
+      "region": "Southern California",
+      "url": "https://business.metro.net",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Metrolink",
+      "type": "transit",
+      "region": "Southern California",
+      "url": "https://metrolinktrains.com/about/how-to-do-business/",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "OCTA",
+      "type": "transit",
+      "region": "Southern California",
+      "url": "https://cammnet.octa.net",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Long Beach Transit",
+      "type": "transit",
+      "region": "Southern California",
+      "url": "https://ridelbt.com/business",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Ontario International Airport",
+      "type": "transit",
+      "region": "Southern California",
+      "url": "https://www.flyontario.com/business",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Hollywood Burbank Airport",
+      "type": "transit",
+      "region": "Southern California",
+      "url": "https://hollywoodburbankairport.com/business-opportunities",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Los Angeles USD",
+      "type": "school_district",
+      "region": "Southern California",
+      "url": "https://lausd.org",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Long Beach USD",
+      "type": "school_district",
+      "region": "Southern California",
+      "url": "https://www.lbschools.net",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Anaheim Union High School District",
+      "type": "school_district",
+      "region": "Southern California",
+      "url": "https://www.auhsd.us",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Santa Ana USD",
+      "type": "school_district",
+      "region": "Southern California",
+      "url": "https://www.sausd.us",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Riverside USD",
+      "type": "school_district",
+      "region": "Southern California",
+      "url": "https://www.riversideunified.org",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "San Bernardino City USD",
+      "type": "school_district",
+      "region": "Southern California",
+      "url": "https://www.sbcusd.com",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Ventura USD",
+      "type": "school_district",
+      "region": "Southern California",
+      "url": "https://www.venturausd.org",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Los Angeles Superior Court",
+      "type": "court",
+      "region": "Southern California",
+      "url": "https://www.lacourt.org",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Orange County Superior Court",
+      "type": "court",
+      "region": "Southern California",
+      "url": "https://www.occourts.org",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Riverside County Superior Court",
+      "type": "court",
+      "region": "Southern California",
+      "url": "https://www.riverside.courts.ca.gov",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "San Bernardino County Superior Court",
+      "type": "court",
+      "region": "Southern California",
+      "url": "https://www.sb-court.org",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Ventura County Superior Court",
+      "type": "court",
+      "region": "Southern California",
+      "url": "https://www.ventura.courts.ca.gov",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "San Diego County",
+      "type": "county",
+      "region": "San Diego",
+      "url": "https://www.sandiegocounty.gov/content/sdc/purchasing/",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Imperial County",
+      "type": "county",
+      "region": "San Diego",
+      "url": "https://imperialcounty.org/purchasing/",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of San Diego",
+      "type": "city",
+      "region": "San Diego",
+      "url": "https://www.sandiego.gov/purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of Chula Vista",
+      "type": "city",
+      "region": "San Diego",
+      "url": "https://pbsystem.planetbids.com/portal/38000/portal-home",
+      "platform": "planetbids",
+      "planetbids_id": "38000"
+    },
+    {
+      "name": "City of Oceanside",
+      "type": "city",
+      "region": "San Diego",
+      "url": "https://www.ci.oceanside.ca.us/gov/finance/purchasing.asp",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of Escondido",
+      "type": "city",
+      "region": "San Diego",
+      "url": "https://www.escondido.org/purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of Carlsbad",
+      "type": "city",
+      "region": "San Diego",
+      "url": "https://www.carlsbadca.gov/departments/finance/purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of El Cajon",
+      "type": "city",
+      "region": "San Diego",
+      "url": "https://www.elcajon.gov/your-government/departments/finance/purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of La Mesa",
+      "type": "city",
+      "region": "San Diego",
+      "url": "https://www.cityoflamesa.us/262/Purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of Encinitas",
+      "type": "city",
+      "region": "San Diego",
+      "url": "https://encinitasca.gov/government/purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of National City",
+      "type": "city",
+      "region": "San Diego",
+      "url": "https://www.nationalcityca.gov/government/finance/purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of Vista",
+      "type": "city",
+      "region": "San Diego",
+      "url": "https://www.cityofvista.com/city-services/finance/purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "SDG&E",
+      "type": "utility",
+      "region": "San Diego",
+      "url": "https://www.sdge.com/doing-business-with-us",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "San Diego County Water Authority",
+      "type": "water_district",
+      "region": "San Diego",
+      "url": "https://www.sdcwa.org/contracting-opportunities/",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Sweetwater Authority",
+      "type": "water_district",
+      "region": "San Diego",
+      "url": "https://www.sweetwater.org/bids.aspx",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Helix Water District",
+      "type": "water_district",
+      "region": "San Diego",
+      "url": "https://hwd.com/business-opportunities/",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Padre Dam Municipal Water District",
+      "type": "water_district",
+      "region": "San Diego",
+      "url": "https://www.padredam.org/bids.aspx",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of San Diego Public Utilities",
+      "type": "water_district",
+      "region": "San Diego",
+      "url": "https://www.sandiego.gov/public-utilities",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Otay Water District",
+      "type": "water_district",
+      "region": "San Diego",
+      "url": "https://pbsystem.planetbids.com/portal/20130/portal-home",
+      "platform": "planetbids",
+      "planetbids_id": "20130"
+    },
+    {
+      "name": "Fallbrook Public Utility District",
+      "type": "water_district",
+      "region": "San Diego",
+      "url": "https://www.fpud.com",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Vallecitos Water District",
+      "type": "water_district",
+      "region": "San Diego",
+      "url": "https://www.vwd.org/departments/engineering/bid-opportunities",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Carlsbad Municipal Water District",
+      "type": "water_district",
+      "region": "San Diego",
+      "url": "https://www.carlsbadca.gov/departments/public-works",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "MTS San Diego",
+      "type": "transit",
+      "region": "San Diego",
+      "url": "https://www.sdmts.com/business/procurement",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "NCTD",
+      "type": "transit",
+      "region": "San Diego",
+      "url": "https://pbsystem.planetbids.com/portal/30000/portal-home",
+      "platform": "planetbids",
+      "planetbids_id": "30000"
+    },
+    {
+      "name": "San Diego International Airport",
+      "type": "transit",
+      "region": "San Diego",
+      "url": "https://www.san.org/business",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "SANDAG",
+      "type": "transit",
+      "region": "San Diego",
+      "url": "https://www.sandag.org/doing-business/bid-and-contract-opportunities",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "San Diego USD",
+      "type": "school_district",
+      "region": "San Diego",
+      "url": "https://www.sandiegounified.org/departments/purchasing_and_contracts",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Sweetwater Union High School District",
+      "type": "school_district",
+      "region": "San Diego",
+      "url": "https://www.sweetwaterschools.org/business/purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Chula Vista Elementary School District",
+      "type": "school_district",
+      "region": "San Diego",
+      "url": "https://www.cvesd.org",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Escondido Union School District",
+      "type": "school_district",
+      "region": "San Diego",
+      "url": "https://www.escondido.org",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Grossmont Union High School District",
+      "type": "school_district",
+      "region": "San Diego",
+      "url": "https://www.guhsd.net",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "San Diego County Superior Court",
+      "type": "court",
+      "region": "San Diego",
+      "url": "https://www.sdcourt.ca.gov",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Imperial County Superior Court",
+      "type": "court",
+      "region": "San Diego",
+      "url": "https://www.imperial.courts.ca.gov",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Shasta County",
+      "type": "county",
+      "region": "Far North",
+      "url": "https://www.co.shasta.ca.us/departments/support-services/purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Butte County",
+      "type": "county",
+      "region": "Far North",
+      "url": "https://www.buttecounty.net/purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Humboldt County",
+      "type": "county",
+      "region": "Far North",
+      "url": "https://humboldtgov.org/398/Purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Tehama County",
+      "type": "county",
+      "region": "Far North",
+      "url": "https://www.co.tehama.ca.us/purchasing/",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Siskiyou County",
+      "type": "county",
+      "region": "Far North",
+      "url": "https://www.co.siskiyou.ca.us/purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Yuba County",
+      "type": "county",
+      "region": "Far North",
+      "url": "https://www.yuba.org/departments/administrative_services/purchasing.php",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Sutter County",
+      "type": "county",
+      "region": "Far North",
+      "url": "https://www.suttercounty.org/government/county-departments/general-services/purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of Redding",
+      "type": "city",
+      "region": "Far North",
+      "url": "https://www.cityofredding.gov/departments/finance/purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of Chico",
+      "type": "city",
+      "region": "Far North",
+      "url": "https://chico.ca.us/bidwell-park-division",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of Eureka",
+      "type": "city",
+      "region": "Far North",
+      "url": "https://www.ci.eureka.ca.gov/depts/finance/purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of Red Bluff",
+      "type": "city",
+      "region": "Far North",
+      "url": "https://www.cityofredbluff.org/departments/purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of Yuba City",
+      "type": "city",
+      "region": "Far North",
+      "url": "https://www.yubacity.net/departments/finance/purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of Oroville",
+      "type": "city",
+      "region": "Far North",
+      "url": "https://www.cityoforoville.org/departments/purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of Arcata",
+      "type": "city",
+      "region": "Far North",
+      "url": "https://www.cityofarcata.org/199/Purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Redding Electric Utility",
+      "type": "utility",
+      "region": "Far North",
+      "url": "https://www.cityofredding.gov/departments/redding-electric-utility/business-information",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Humboldt Bay Municipal Water District",
+      "type": "water_district",
+      "region": "Far North",
+      "url": "https://www.hbmwd.com/bids-rfps",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Anderson Cottonwood Irrigation District",
+      "type": "water_district",
+      "region": "Far North",
+      "url": "http://acidwater.com/",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Red Bluff Joint Powers Water Authority",
+      "type": "water_district",
+      "region": "Far North",
+      "url": "https://rbjpwa.org",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "North Yuba Water District",
+      "type": "water_district",
+      "region": "Far North",
+      "url": "https://www.nywd.org",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "South Feather Water & Power Agency",
+      "type": "water_district",
+      "region": "Far North",
+      "url": "https://southfeather.com/business",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Humboldt Community Services District",
+      "type": "water_district",
+      "region": "Far North",
+      "url": "https://humboldtcsd.org/projects/bid-opportunities",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Redding Area Bus Authority",
+      "type": "transit",
+      "region": "Far North",
+      "url": "https://www.cityofredding.gov/departments/finance/purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Butte Regional Transit",
+      "type": "transit",
+      "region": "Far North",
+      "url": "https://www.blinetransit.com",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Humboldt Transit Authority",
+      "type": "transit",
+      "region": "Far North",
+      "url": "https://hta.org/bid-opportunities",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Redding Municipal Airport",
+      "type": "transit",
+      "region": "Far North",
+      "url": "https://www.cityofredding.gov/departments/airports",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Chico USD",
+      "type": "school_district",
+      "region": "Far North",
+      "url": "https://www.chicousd.org/Departments/Business-Services/Purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Redding School District",
+      "type": "school_district",
+      "region": "Far North",
+      "url": "https://www.reddingschools.net",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Enterprise Elementary School District",
+      "type": "school_district",
+      "region": "Far North",
+      "url": "https://www.eesd.net",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Eureka City Schools",
+      "type": "school_district",
+      "region": "Far North",
+      "url": "https://www.eurekacityschools.org",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Yuba City USD",
+      "type": "school_district",
+      "region": "Far North",
+      "url": "https://www.ycusd.org",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Red Bluff Joint Union High School District",
+      "type": "school_district",
+      "region": "Far North",
+      "url": "https://www.rbjuuhsd.org",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Shasta County Superior Court",
+      "type": "court",
+      "region": "Far North",
+      "url": "https://www.shasta.courts.ca.gov",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Butte County Superior Court",
+      "type": "court",
+      "region": "Far North",
+      "url": "https://www.butte.courts.ca.gov",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Humboldt County Superior Court",
+      "type": "court",
+      "region": "Far North",
+      "url": "https://www.humboldt.courts.ca.gov",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Tehama County Superior Court",
+      "type": "court",
+      "region": "Far North",
+      "url": "https://www.tehama.courts.ca.gov",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Siskiyou County Superior Court",
+      "type": "court",
+      "region": "Far North",
+      "url": "https://www.siskiyou.courts.ca.gov",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Monterey County",
+      "type": "county",
+      "region": "Central Coast",
+      "url": "https://www.co.monterey.ca.us/government/departments-a-h/administrative-office/contracts-purchasing",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Santa Cruz County",
+      "type": "county",
+      "region": "Central Coast",
+      "url": "https://www.co.santa-cruz.ca.us/Departments/GeneralServices/Purchasing.aspx",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "San Luis Obispo County",
+      "type": "county",
+      "region": "Central Coast",
+      "url": "https://www.slocounty.ca.gov/Departments/Purchasing.aspx",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "Santa Barbara County",
+      "type": "county",
+      "region": "Central Coast",
+      "url": "https://www.countyofsb.org/2104/Procurement",
+      "platform": null,
+      "planetbids_id": null
+    },
+    {
+      "name": "City of Santa Cruz",
+      "type": "city",
+      "region": "Central Coast",
+      "url": "https://pbsystem.planetbids.com/portal/46400/portal-home",
+      "platform": "planetbids",
+      "planetbids_id": "46400"
+    },
+    {
+      "name": "City of Watsonville",
+      "type": "city",
+      "region": "Central Coast",
+      "url": "https://pbsystem.planetbids.com/portal/49320/portal-home",
+      "platform": "planetbids",
+      "planetbids_id": "49320"
+    },
+    {
+      "name": "Soquel Creek Water District",
+      "type": "water_district",
+      "region": "Central Coast",
+      "url": "https://pbsystem.planetbids.com/portal/39380/portal-home",
+      "platform": "planetbids",
+      "planetbids_id": "39380"
+    },
+    {
+      "name": "Monterey-Salinas Transit",
+      "type": "transit",
+      "region": "Central Coast",
+      "url": "https://mst.org/about-mst/procurement/",
+      "platform": null,
+      "planetbids_id": null
+    }
+  ]
+}

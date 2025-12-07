@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Queued Workers - NextBid Sources</title>
+  <link rel="icon" type="image/png" href="/images/nextbid-logo.png">
+  <style>
+    <%- include('partials/header-styles') %>
+
+    .page-container { padding: 0; }
+
+    /* Status Filter Tabs */
+    .status-tabs {
+      display: flex;
+      background: #0f1628;
+      border-bottom: 1px solid #374151;
+      padding: 0 1rem;
+      overflow-x: auto;
+    }
+    .status-tab {
+      padding: 0.75rem 1.25rem;
+      color: #9ca3af;
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 500;
+      border-bottom: 2px solid transparent;
+      white-space: nowrap;
+      transition: all 0.2s;
+    }
+    .status-tab:hover {
+      color: #e4e4e7;
+      background: rgba(255,255,255,0.02);
+    }
+    .status-tab.active {
+      color: white;
+      border-bottom-color: #dc2626;
+      background: rgba(220, 38, 38, 0.1);
+    }
+    .status-tab .count {
+      display: inline-block;
+      background: rgba(255,255,255,0.1);
+      padding: 0.15rem 0.5rem;
+      border-radius: 10px;
+      font-size: 0.75rem;
+      margin-left: 0.5rem;
+    }
+    .status-tab.active .count {
+      background: rgba(220, 38, 38, 0.3);
+    }
+
+    /* Table Container */
+    .table-wrapper {
+      overflow-x: auto;
+    }
+
+    /* Queue Table - ClickUp Style */
+    .queue-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1200px;
+    }
+    .queue-table th {
+      background: #16213e;
+      color: #9ca3af;
+      font-weight: 600;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 0.75rem 1rem;
+      text-align: left;
+      border-bottom: 1px solid #374151;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .queue-table td {
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid #374151;
+      color: #e4e4e7;
+      font-size: 0.9rem;
+      vertical-align: middle;
+    }
+    .queue-table tr:hover {
+      background: rgba(255,255,255,0.02);
+    }
+
+    /* Column widths */
+    .col-name { width: 250px; }
+    .col-domain { width: 200px; }
+    .col-platform { width: 120px; }
+    .col-progress { width: 180px; }
+    .col-stage { width: 120px; }
+    .col-worker { width: 100px; }
+    .col-started { width: 120px; }
+    .col-actions { width: 80px; text-align: center; }
+
+    /* Name column */
+    .source-name {
+      font-weight: 600;
+      color: #e4e4e7;
+    }
+    .source-link {
+      color: #e4e4e7;
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+    .source-link:hover {
+      color: #3b82f6;
+      text-decoration: underline;
+    }
+    .source-domain {
+      font-size: 0.8rem;
+      color: #9ca3af;
+      margin-top: 0.15rem;
+    }
+    .source-id {
+      font-size: 0.65rem;
+      color: #6b7280;
+      font-family: monospace;
+      background: rgba(107, 114, 128, 0.15);
+      padding: 0.1rem 0.35rem;
+      border-radius: 3px;
+      margin-left: 0.5rem;
+      cursor: pointer;
+      user-select: all;
+    }
+    .source-id:hover {
+      color: #9ca3af;
+      background: rgba(107, 114, 128, 0.25);
+    }
+
+    /* Domain link */
+    .domain-link {
+      color: #3b82f6;
+      text-decoration: none;
+      font-size: 0.85rem;
+    }
+    .domain-link:hover {
+      text-decoration: underline;
+    }
+
+    /* Progress Bar */
+    .progress-cell {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .progress-bar {
+      flex: 1;
+      height: 8px;
+      background: #374151;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.3s;
+      background: linear-gradient(90deg, #3b82f6, #60a5fa);
+    }
+    .progress-pct {
+      font-size: 0.8rem;
+      color: #9ca3af;
+      min-width: 35px;
+    }
+
+    /* Stage Badge */
+    .stage-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.3rem 0.6rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    /* Processing stages */
+    .stage-queued { background: rgba(59, 130, 246, 0.15); color: #60a5fa; }
+    .stage-queued_navigation { background: rgba(16, 185, 129, 0.15); color: #10b981; }
+    .stage-queued_learning { background: rgba(16, 185, 129, 0.15); color: #10b981; }
+    .stage-queued_extraction { background: rgba(16, 185, 129, 0.15); color: #10b981; }
+    .stage-validating { background: rgba(34, 211, 238, 0.15); color: #22d3ee; }
+    .stage-validated { background: rgba(16, 185, 129, 0.15); color: #10b981; }
+    .stage-navigating { background: rgba(236, 72, 153, 0.15); color: #f472b6; }
+    .stage-navigated { background: rgba(236, 72, 153, 0.25); color: #ec4899; }
+    .stage-learning { background: rgba(168, 85, 247, 0.15); color: #c084fc; }
+    .stage-extracting { background: rgba(99, 102, 241, 0.15); color: #818cf8; }
+    /* Failure statuses */
+    .stage-auth_required, .stage-needs_auth { background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
+    .stage-broken_page { background: rgba(249, 115, 22, 0.15); color: #f97316; }
+    .stage-pending_duplicate { background: rgba(168, 85, 247, 0.15); color: #a855f7; }
+    .stage-related_domain { background: rgba(59, 130, 246, 0.15); color: #3b82f6; }
+    .stage-identity_mismatch { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
+    .stage-new { background: rgba(156, 163, 175, 0.15); color: #9ca3af; }
+    .stage-captcha_blocked { background: rgba(239, 68, 68, 0.15); color: #f87171; }
+    .stage-no_listing_found { background: rgba(139, 92, 246, 0.15); color: #a78bfa; }
+    .stage-pattern_unclear { background: rgba(168, 85, 247, 0.15); color: #c084fc; }
+    .stage-extraction_failed { background: rgba(239, 68, 68, 0.15); color: #f87171; }
+    .stage-timeout { background: rgba(107, 114, 128, 0.15); color: #9ca3af; }
+    .stage-unreachable { background: rgba(107, 114, 128, 0.15); color: #9ca3af; }
+    .stage-error, .stage-needs_review { background: rgba(239, 68, 68, 0.15); color: #f87171; }
+    .stage-spinner {
+      width: 10px;
+      height: 10px;
+      border: 2px solid currentColor;
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Worker Badge */
+    .worker-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      background: rgba(16, 185, 129, 0.2);
+      color: #10b981;
+      border-radius: 50%;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .worker-badge.unassigned {
+      background: rgba(107, 114, 128, 0.2);
+      color: #9ca3af;
+    }
+
+    /* Platform Badge */
+    .platform-badge {
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      background: rgba(255,255,255,0.05);
+      color: #9ca3af;
+    }
+
+    /* Actions */
+    .actions-wrapper {
+      position: relative;
+    }
+    .actions-btn {
+      background: none;
+      border: none;
+      color: #6b7280;
+      cursor: pointer;
+      padding: 0.25rem 0.5rem;
+      font-size: 1.25rem;
+      border-radius: 4px;
+    }
+    .actions-btn:hover {
+      background: rgba(255,255,255,0.1);
+      color: #e4e4e7;
+    }
+    .actions-menu {
+      display: none;
+      position: absolute;
+      right: 0;
+      top: 100%;
+      background: #16213e;
+      border: 1px solid #374151;
+      border-radius: 6px;
+      min-width: 140px;
+      z-index: 100;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+    .actions-menu.show {
+      display: block;
+    }
+    .actions-menu button {
+      display: block;
+      width: 100%;
+      padding: 0.6rem 1rem;
+      background: none;
+      border: none;
+      color: #e4e4e7;
+      text-align: left;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    .actions-menu button:hover {
+      background: rgba(255,255,255,0.05);
+    }
+    .actions-menu button.danger {
+      color: #ef4444;
+    }
+
+    /* Buttons */
+    .btn {
+      padding: 0.4rem 0.75rem;
+      border-radius: 4px;
+      border: 1px solid #374151;
+      background: #0f1628;
+      color: #e4e4e7;
+      cursor: pointer;
+      font-size: 0.8rem;
+      transition: all 0.2s;
+    }
+    .btn:hover { background: #1a1a2e; border-color: #6b7280; }
+    .btn-primary { background: #dc2626; border-color: #dc2626; color: white; }
+    .btn-primary:hover { background: #b91c1c; }
+
+    /* Rework button for failed items */
+    .btn-rework {
+      padding: 0.25rem 0.6rem;
+      border-radius: 4px;
+      border: 1px solid #f59e0b;
+      background: rgba(245, 158, 11, 0.15);
+      color: #fbbf24;
+      cursor: pointer;
+      font-size: 0.75rem;
+      font-weight: 600;
+      margin-right: 0.5rem;
+      transition: all 0.2s;
+    }
+    .btn-rework:hover {
+      background: rgba(245, 158, 11, 0.3);
+      border-color: #fbbf24;
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 4rem 2rem;
+    }
+    .empty-state p {
+      color: #9ca3af;
+      margin-bottom: 0.5rem;
+    }
+    .empty-state .hint {
+      font-size: 0.9rem;
+      color: #6b7280;
+    }
+  </style>
+</head>
+<body>
+  <%- include('partials/header', {
+    currentPage: 'queue',
+    currentCategory: typeof currentCategory !== 'undefined' ? currentCategory : 'all',
+    workerCount: typeof workerCount !== 'undefined' ? workerCount : 0,
+    queueCount: typeof queueCount !== 'undefined' ? queueCount : 0
+  }) %>
+
+  <div class="page-container">
+    <!-- Status Tabs -->
+    <div class="status-tabs">
+      <% const currentStat = typeof currentStatus !== 'undefined' ? currentStatus : 'all'; %>
+      <% const catParam = typeof currentCategory !== 'undefined' && currentCategory !== 'all' ? '&category=' + currentCategory : ''; %>
+      <a href="/queue?status=all<%= catParam %>" class="status-tab <%= currentStat === 'all' ? 'active' : '' %>">
+        All <span class="count"><%= statusCounts.all %></span>
+      </a>
+      <a href="/queue?status=pending<%= catParam %>" class="status-tab <%= currentStat === 'pending' ? 'active' : '' %>">
+        Pending <span class="count"><%= (statusCounts.queued || 0) + (statusCounts.queued_navigation || 0) + (statusCounts.queued_learning || 0) + (statusCounts.queued_extraction || 0) %></span>
+      </a>
+      <a href="/queue?status=validating<%= catParam %>" class="status-tab <%= currentStat === 'validating' ? 'active' : '' %>">
+        Validating <span class="count"><%= statusCounts.validating || 0 %></span>
+      </a>
+      <a href="/queue?status=navigating<%= catParam %>" class="status-tab <%= currentStat === 'navigating' ? 'active' : '' %>">
+        Navigating <span class="count"><%= statusCounts.navigating || 0 %></span>
+      </a>
+      <a href="/queue?status=learning<%= catParam %>" class="status-tab <%= currentStat === 'learning' ? 'active' : '' %>">
+        Learning <span class="count"><%= statusCounts.learning %></span>
+      </a>
+      <a href="/queue?status=extracting<%= catParam %>" class="status-tab <%= currentStat === 'extracting' ? 'active' : '' %>">
+        Extracting <span class="count"><%= statusCounts.extracting %></span>
+      </a>
+      <a href="/queue?status=needs_review<%= catParam %>" class="status-tab <%= currentStat === 'needs_review' ? 'active' : '' %>" style="color: #ef4444;">
+        Needs Review <span class="count" style="background: rgba(239,68,68,0.2);"><%= statusCounts.failed || 0 %></span>
+      </a>
+    </div>
+
+    <!-- Queue Table -->
+    <div class="table-wrapper">
+      <table class="queue-table">
+        <thead>
+          <tr>
+            <th class="col-name">Name</th>
+            <th class="col-domain">Active URL</th>
+            <th class="col-platform">Platform</th>
+            <th class="col-progress">Progress</th>
+            <th class="col-stage">Stage</th>
+            <th class="col-worker">Worker</th>
+            <th class="col-started">Started</th>
+            <th class="col-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (!sources || sources.length === 0) { %>
+            <tr>
+              <td colspan="8">
+                <div class="empty-state">
+                  <p>No sources currently in the worker queue.</p>
+                  <p class="hint">Add sources to the queue from the Learned Sources page using "Add to Queue".</p>
+                </div>
+              </td>
+            </tr>
+          <% } else { %>
+            <% sources.forEach((source, index) => { %>
+              <%
+                const status = (source.status || 'queued').toLowerCase();
+                const progress = status === 'validating' ? 15 :
+                                 status === 'validated' ? 25 :
+                                 status === 'queued_navigation' ? 25 :
+                                 status === 'navigating' ? 40 :
+                                 status === 'navigated' ? 50 :
+                                 status === 'queued_learning' ? 50 :
+                                 status === 'learning' ? 65 :
+                                 status === 'learned' ? 75 :
+                                 status === 'queued_extraction' ? 75 :
+                                 status === 'extracting' ? 90 : 10;
+                const isProcessing = ['validating', 'navigating', 'learning', 'extracting'].includes(status);
+
+                // Descriptive stage names with explanations
+                const stageDisplay = {
+                  'queued': { label: 'Pending Validation', desc: 'Waiting to check if site is reachable' },
+                  'queued_navigation': { label: 'Pending Navigation', desc: 'Site verified, waiting for path discovery' },
+                  'queued_learning': { label: 'Pending Learning', desc: 'Path found, waiting to learn page structure' },
+                  'queued_extraction': { label: 'Pending Extraction', desc: 'Pattern learned, waiting to test extraction' },
+                  'new': { label: 'New', desc: 'Just imported, waiting to be queued' },
+                  'validating': { label: 'Checking Site', desc: 'Verifying site loads, checking for errors' },
+                  'navigating': { label: 'Mapping Site', desc: 'Finding path to bid listings' },
+                  'learning': { label: 'Learning Patterns', desc: 'Figuring out how bids are structured' },
+                  'extracting': { label: 'Testing Extraction', desc: 'Pulling sample bids to verify' },
+                  'auth_required': { label: 'Login Required', desc: 'Found login wall, needs credentials' },
+                  'needs_auth': { label: 'Login Required', desc: 'Found login wall, needs credentials' },
+                  'broken_page': { label: 'Broken Page', desc: 'Page loads but shows 404/error' },
+                  'pending_duplicate': { label: 'Possible Duplicate', desc: 'Domain may already exist - validator will check' },
+                  'related_domain': { label: 'Related Domain', desc: 'Shares root domain with another source - review relationship' },
+                  'identity_mismatch': { label: 'Identity Mismatch', desc: 'Site does not match expected entity name' },
+                  'unreachable': { label: 'Unreachable', desc: 'Cannot connect to site' },
+                  'no_listing_found': { label: 'No Listings', desc: 'Could not find bid listings' },
+                  'error': { label: 'Error', desc: 'Something went wrong' }
+                };
+                const stage = stageDisplay[status] || { label: status, desc: '' };
+              %>
+              <tr data-source-id="<%= source.id %>">
+                <td class="col-name">
+                  <div class="source-name">
+                    <a href="#" class="source-link" onclick="viewSourceDetails('<%= source.id %>'); return false;" title="View source details">
+                      <%= source.display_name || source.name || source.domain %>
+                    </a>
+                    <span class="source-id" title="Click to copy source ID"><%= source.id.substring(0, 8) %></span>
+                  </div>
+                </td>
+                <td class="col-domain">
+                  <% const displayUrl = source.listing_url || source.initial_url || ('https://' + source.domain); %>
+                  <% const displayText = (source.listing_url || source.initial_url || '').replace(/^https?:\/\/(www\.)?/, '').substring(0, 40) || source.domain; %>
+                  <a href="<%= displayUrl %>" target="_blank" class="domain-link" title="<%= displayUrl %>"><%= displayText %><%= displayText.length >= 40 ? '...' : '' %></a>
+                </td>
+                <td class="col-platform">
+                  <span class="platform-badge"><%= source.platform_guess || 'Unknown' %></span>
+                </td>
+                <td class="col-progress">
+                  <div class="progress-cell">
+                    <div class="progress-bar">
+                      <div class="progress-fill" style="width: <%= progress %>%;"></div>
+                    </div>
+                    <span class="progress-pct"><%= progress %>%</span>
+                  </div>
+                </td>
+                <td class="col-stage">
+                  <span class="stage-badge stage-<%= status %>" title="<%= stage.desc %><%= source.error_message ? ' - ' + source.error_message : '' %>">
+                    <% if (isProcessing) { %><span class="stage-spinner"></span><% } %>
+                    <%= stage.label %>
+                  </span>
+                  <% if (source.error_message) { %>
+                    <div style="font-size: 0.7rem; color: #ef4444; margin-top: 0.25rem; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="<%= source.error_message %>">
+                      <%= source.error_message.substring(0, 30) %><%= source.error_message.length > 30 ? '...' : '' %>
+                    </div>
+                  <% } %>
+                </td>
+                <td class="col-worker">
+                  <% if (source.worker_id) { %>
+                    <span class="worker-badge" title="<%= source.worker_id %>"><%= source.worker_id.replace('worker-', 'W') %></span>
+                  <% } else { %>
+                    <span class="worker-badge unassigned">--</span>
+                  <% } %>
+                </td>
+                <td class="col-started">
+                  <% if (source.updated_at) { %>
+                    <%= new Date(source.updated_at).toLocaleTimeString() %>
+                  <% } else { %>
+                    --
+                  <% } %>
+                </td>
+                <td class="col-actions">
+                  <% const isFailed = ['auth_required', 'captcha_blocked', 'no_listing_found', 'pattern_unclear', 'extraction_failed', 'timeout', 'unreachable', 'error', 'needs_review'].includes(status); %>
+                  <% if (isFailed) { %>
+                    <button class="btn-rework" onclick="retrySource('<%= source.id %>')" title="Send back to queue">Rework</button>
+                  <% } %>
+                  <div class="actions-wrapper">
+                    <button class="actions-btn" onclick="toggleActionsMenu(this)">...</button>
+                    <div class="actions-menu">
+                      <button onclick="viewLogs('<%= source.id %>')">View Logs</button>
+                      <button onclick="retrySource('<%= source.id %>')">Retry</button>
+                      <button class="danger" onclick="cancelSource('<%= source.id %>')">Cancel</button>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            <% }) %>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    // Resume all connected workers
+    async function startWorkers() {
+      try {
+        const response = await fetch('/api/workers');
+        const workers = await response.json();
+
+        if (workers.length === 0) {
+          alert('No workers connected');
+          return;
+        }
+
+        const results = await Promise.all(workers.map(w =>
+          fetch(`/api/workers/${w.id}/resume`, { method: 'POST' })
+        ));
+
+        const succeeded = results.filter(r => r.ok).length;
+        console.log(`Resumed ${succeeded}/${workers.length} workers`);
+      } catch (e) {
+        console.error('Failed to start workers:', e);
+        alert('Failed to start workers');
+      }
+    }
+
+    // Pause all connected workers
+    async function pauseWorkers() {
+      try {
+        const response = await fetch('/api/workers');
+        const workers = await response.json();
+
+        if (workers.length === 0) {
+          alert('No workers connected');
+          return;
+        }
+
+        const results = await Promise.all(workers.map(w =>
+          fetch(`/api/workers/${w.id}/pause`, { method: 'POST' })
+        ));
+
+        const succeeded = results.filter(r => r.ok).length;
+        console.log(`Paused ${succeeded}/${workers.length} workers`);
+      } catch (e) {
+        console.error('Failed to pause workers:', e);
+        alert('Failed to pause workers');
+      }
+    }
+
+    // Pause a single worker
+    async function pauseWorker(workerId) {
+      try {
+        const response = await fetch(`/api/workers/${workerId}/pause`, { method: 'POST' });
+        if (!response.ok) throw new Error('Failed');
+        console.log(`Paused ${workerId}`);
+      } catch (e) {
+        console.error('Failed to pause worker:', e);
+        alert(`Failed to pause ${workerId}`);
+      }
+    }
+
+    // Resume a single worker
+    async function resumeWorker(workerId) {
+      try {
+        const response = await fetch(`/api/workers/${workerId}/resume`, { method: 'POST' });
+        if (!response.ok) throw new Error('Failed');
+        console.log(`Resumed ${workerId}`);
+      } catch (e) {
+        console.error('Failed to resume worker:', e);
+        alert(`Failed to resume ${workerId}`);
+      }
+    }
+
+    // Stop a single worker (graceful shutdown)
+    async function stopWorker(workerId) {
+      if (!confirm(`Stop ${workerId}? It will shut down.`)) return;
+      try {
+        const response = await fetch(`/api/workers/${workerId}/stop`, { method: 'POST' });
+        if (!response.ok) throw new Error('Failed');
+        console.log(`Stopped ${workerId}`);
+      } catch (e) {
+        console.error('Failed to stop worker:', e);
+        alert(`Failed to stop ${workerId}`);
+      }
+    }
+
+    function toggleActionsMenu(btn) {
+      const menu = btn.nextElementSibling;
+      const wasOpen = menu.classList.contains('show');
+
+      // Close all menus
+      document.querySelectorAll('.actions-menu.show').forEach(m => m.classList.remove('show'));
+
+      if (!wasOpen) {
+        menu.classList.add('show');
+        setTimeout(() => {
+          document.addEventListener('click', function closeMenu(e) {
+            if (!e.target.closest('.actions-wrapper')) {
+              menu.classList.remove('show');
+              document.removeEventListener('click', closeMenu);
+            }
+          });
+        }, 0);
+      }
+    }
+
+    function viewLogs(sourceId) {
+      alert('Logs viewer coming soon');
+    }
+
+    function copySourceId(element) {
+      const fullId = element.closest('tr').dataset.sourceId;
+      navigator.clipboard.writeText(fullId).then(() => {
+        const original = element.textContent;
+        element.textContent = 'copied!';
+        setTimeout(() => { element.textContent = original; }, 1000);
+      });
+    }
+
+    // Setup click handlers for source IDs
+    document.querySelectorAll('.source-id').forEach(el => {
+      el.addEventListener('click', function() { copySourceId(this); });
+    });
+
+    async function retrySource(sourceId) {
+      try {
+        const response = await fetch(`/sources/${sourceId}/rework`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' }
+        });
+        const result = await response.json();
+        if (result.success) {
+          location.reload();
+        } else {
+          alert('Failed: ' + result.error);
+        }
+      } catch (error) {
+        alert('Error: ' + error.message);
+      }
+    }
+
+    async function cancelSource(sourceId) {
+      if (!confirm('Remove this source from the queue?')) return;
+
+      try {
+        const response = await fetch(`/sources/${sourceId}/status`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: 'new' })
+        });
+        const result = await response.json();
+        if (result.success) {
+          location.reload();
+        } else {
+          alert('Failed: ' + result.error);
+        }
+      } catch (error) {
+        alert('Error: ' + error.message);
+      }
+    }
+
+    // Auto-refresh table content every 10 seconds (no page blink)
+    async function refreshTableContent() {
+      try {
+        const response = await fetch(window.location.href, {
+          headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        const html = await response.text();
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(html, 'text/html');
+
+        // Update table body
+        const newTbody = doc.querySelector('.queue-table tbody');
+        const currentTbody = document.querySelector('.queue-table tbody');
+        if (newTbody && currentTbody) {
+          currentTbody.innerHTML = newTbody.innerHTML;
+          // Re-attach source ID click handlers
+          document.querySelectorAll('.source-id').forEach(el => {
+            el.addEventListener('click', function() { copySourceId(this); });
+          });
+        }
+
+        // Update worker bar stats
+        const newWorkerBar = doc.querySelector('.worker-bar');
+        const currentWorkerBar = document.querySelector('.worker-bar');
+        if (newWorkerBar && currentWorkerBar) {
+          currentWorkerBar.innerHTML = newWorkerBar.innerHTML;
+        }
+
+        // Update header workers count
+        const newWorkersCount = doc.querySelector('#workers-count');
+        const currentWorkersCount = document.querySelector('#workers-count');
+        if (newWorkersCount && currentWorkersCount) {
+          currentWorkersCount.textContent = newWorkersCount.textContent;
+        }
+
+        // Update header queue count
+        const newQueueCount = doc.querySelector('#queue-count');
+        const currentQueueCount = document.querySelector('#queue-count');
+        if (newQueueCount && currentQueueCount) {
+          currentQueueCount.textContent = newQueueCount.textContent;
+        }
+
+        // Update status tab counts
+        const newTabs = doc.querySelectorAll('.status-tab .count');
+        const currentTabs = document.querySelectorAll('.status-tab .count');
+        newTabs.forEach((newTab, i) => {
+          if (currentTabs[i]) {
+            currentTabs[i].textContent = newTab.textContent;
+          }
+        });
+      } catch (error) {
+        console.error('Failed to refresh:', error);
+      }
+    }
+
+    // Start auto-refresh
+    setInterval(refreshTableContent, 10000);
+
+    // WebSocket for real-time worker count updates
+    const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const adminWs = new WebSocket(`${wsProtocol}//${window.location.host}/ws/admin`);
+
+    adminWs.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        if (data.workerCount !== undefined) {
+          document.querySelector('#workers-count').textContent = data.workerCount;
+          const workerStatValue = document.querySelector('.worker-stat.active .worker-stat-value');
+          if (workerStatValue) {
+            workerStatValue.textContent = data.workerCount;
+          }
+        }
+      } catch (e) {
+        console.error('WebSocket message error:', e);
+      }
+    };
+
+    adminWs.onclose = () => {
+      console.log('Admin WebSocket disconnected, will rely on polling');
+    };
+
+    // ============================================
+    // Supervisor Panel
+    // ============================================
+    let supervisorState = {
+      enabled: false,
+      mode: 'validation', // validation, navigation, learning, extraction
+      concurrency: 3,
+      workerAssignments: {} // workerId -> role
+    };
+
+    function toggleSupervisor() {
+      const panel = document.getElementById('supervisor-panel');
+      if (panel.style.display === 'none' || !panel.style.display) {
+        panel.style.display = 'flex';
+        refreshSupervisorState();
+        refreshSourceCounts();
+      } else {
+        panel.style.display = 'none';
+      }
+    }
+
+    function closeSupervisorPanel() {
+      document.getElementById('supervisor-panel').style.display = 'none';
+    }
+
+    async function refreshSupervisorState() {
+      try {
+        const response = await fetch('/api/supervisor/state');
+        const state = await response.json();
+        supervisorState = state;
+        updateSupervisorUI();
+      } catch (e) {
+        console.error('Failed to get supervisor state:', e);
+      }
+    }
+
+    function updateSupervisorUI() {
+      // Update toggle button
+      const toggleBtn = document.getElementById('supervisor-toggle');
+      if (toggleBtn) {
+        toggleBtn.textContent = supervisorState.enabled ? 'Stop Autopilot' : 'Start Autopilot';
+        toggleBtn.className = supervisorState.enabled ? 'sv-btn sv-btn-danger' : 'sv-btn sv-btn-success';
+      }
+
+      // Update status indicator
+      const statusEl = document.getElementById('supervisor-status');
+      if (statusEl) {
+        statusEl.textContent = supervisorState.enabled ? 'RUNNING' : 'STOPPED';
+        statusEl.className = 'sv-status ' + (supervisorState.enabled ? 'running' : 'stopped');
+      }
+
+      // Update mode selector
+      const modeSelect = document.getElementById('supervisor-mode');
+      if (modeSelect) {
+        modeSelect.value = supervisorState.mode;
+      }
+
+      // Update concurrency
+      const concurrencyInput = document.getElementById('supervisor-concurrency');
+      if (concurrencyInput) {
+        concurrencyInput.value = supervisorState.concurrency;
+      }
+
+      // Update worker list
+      updateWorkerList();
+    }
+
+    function updateWorkerList() {
+      const container = document.getElementById('worker-assignments');
+      if (!container) return;
+
+      // Get current workers from WebSocket state
+      adminWs.send(JSON.stringify({ type: 'get_workers' }));
+    }
+
+    async function toggleAutopilot() {
+      try {
+        const response = await fetch('/api/supervisor/toggle', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ enabled: !supervisorState.enabled })
+        });
+        const result = await response.json();
+        if (result.success) {
+          supervisorState.enabled = result.enabled;
+          updateSupervisorUI();
+        }
+      } catch (e) {
+        console.error('Failed to toggle supervisor:', e);
+      }
+    }
+
+    async function updateSupervisorConfig() {
+      const mode = document.getElementById('supervisor-mode').value;
+      const concurrency = parseInt(document.getElementById('supervisor-concurrency').value) || 3;
+
+      try {
+        const response = await fetch('/api/supervisor/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mode, concurrency })
+        });
+        const result = await response.json();
+        if (result.success) {
+          supervisorState.mode = mode;
+          supervisorState.concurrency = concurrency;
+        }
+      } catch (e) {
+        console.error('Failed to update config:', e);
+      }
+    }
+
+    async function setWorkerRole(workerId, role) {
+      try {
+        const response = await fetch('/api/supervisor/worker-role', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ workerId, role })
+        });
+        const result = await response.json();
+        if (result.success) {
+          supervisorState.workerAssignments[workerId] = role;
+        }
+      } catch (e) {
+        console.error('Failed to set worker role:', e);
+      }
+    }
+
+    async function runValidationBatch() {
+      try {
+        const response = await fetch('/api/supervisor/run-batch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ stage: 'validation' })
+        });
+        const result = await response.json();
+        alert(result.message || 'Batch started');
+      } catch (e) {
+        alert('Failed to start batch: ' + e.message);
+      }
+    }
+
+    async function queueFromNew() {
+      const count = parseInt(document.getElementById('queue-new-count').value) || 5;
+      try {
+        const response = await fetch('/api/supervisor/queue-new', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ count })
+        });
+        const result = await response.json();
+        if (result.success) {
+          alert(result.message);
+          // Refresh the page to show new queued sources
+          window.location.reload();
+        } else {
+          alert('Error: ' + (result.error || 'Unknown error'));
+        }
+      } catch (e) {
+        alert('Failed to queue sources: ' + e.message);
+      }
+    }
+
+    async function refreshSourceCounts() {
+      try {
+        const response = await fetch('/api/supervisor/source-counts');
+        const counts = await response.json();
+        const display = document.getElementById('new-count-display');
+        if (display) {
+          display.textContent = `${counts.new || 0} new sources available`;
+        }
+      } catch (e) {
+        console.error('Failed to get source counts:', e);
+      }
+    }
+
+    // Handle worker list updates from WebSocket
+    const originalOnMessage = adminWs.onmessage;
+    adminWs.onmessage = (event) => {
+      originalOnMessage(event);
+      try {
+        const data = JSON.parse(event.data);
+        if (data.type === 'workers_list') {
+          renderWorkerAssignments(data.workers);
+        }
+        if (data.type === 'supervisor_update') {
+          supervisorState = { ...supervisorState, ...data.state };
+          updateSupervisorUI();
+        }
+      } catch (e) {}
+    };
+
+    function renderWorkerAssignments(workers) {
+      const container = document.getElementById('worker-assignments');
+      if (!container) return;
+
+      if (!workers || workers.length === 0) {
+        container.innerHTML = '<div class="sv-empty">No workers connected</div>';
+        return;
+      }
+
+      container.innerHTML = workers.map(w => {
+        const role = supervisorState.workerAssignments[w.id] || '';
+        return `
+          <div class="sv-worker-row">
+            <span class="sv-worker-id">${w.id}</span>
+            <select class="sv-role-select" onchange="setWorkerRole('${w.id}', this.value)">
+              <option value="" ${!role ? 'selected' : ''}>-- Select Role --</option>
+              <option value="validation" ${role === 'validation' ? 'selected' : ''}>Validation</option>
+              <option value="navigation" ${role === 'navigation' ? 'selected' : ''}>Navigation</option>
+              <option value="learning" ${role === 'learning' ? 'selected' : ''}>Learning</option>
+              <option value="extraction" ${role === 'extraction' ? 'selected' : ''}>Extraction</option>
+              <option value="manual" ${role === 'manual' ? 'selected' : ''}>Manual (Reserved)</option>
+            </select>
+          </div>
+        `;
+      }).join('');
+    }
+  </script>
+
+  <!-- Supervisor Panel -->
+  <div id="supervisor-panel" class="supervisor-panel" style="display: none;">
+    <div class="sv-header">
+      <h3>Supervisor Control</h3>
+      <button class="sv-close" onclick="closeSupervisorPanel()">&times;</button>
+    </div>
+
+    <div class="sv-section">
+      <div class="sv-row">
+        <span>Status:</span>
+        <span id="supervisor-status" class="sv-status stopped">STOPPED</span>
+      </div>
+      <button id="supervisor-toggle" class="sv-btn sv-btn-success" onclick="toggleAutopilot()">
+        Start Autopilot
+      </button>
+    </div>
+
+    <div class="sv-section">
+      <h4>Queue from New</h4>
+      <div class="sv-row" style="align-items: center; gap: 0.5rem;">
+        <span id="new-count-display" style="color: #94a3b8;">-- new sources</span>
+      </div>
+      <div class="sv-row" style="align-items: center; gap: 0.5rem;">
+        <label>Bring in:</label>
+        <input type="number" id="queue-new-count" min="1" max="50" value="5" style="width: 60px;">
+        <button class="sv-btn sv-btn-primary" onclick="queueFromNew()">Queue</button>
+      </div>
+    </div>
+
+    <div class="sv-section">
+      <h4>Quick Actions</h4>
+      <button class="sv-btn" onclick="runValidationBatch()">Validate All Queued</button>
+    </div>
+
+    <div class="sv-section">
+      <h4>Configuration</h4>
+      <div class="sv-row">
+        <label>Focus Stage:</label>
+        <select id="supervisor-mode" onchange="updateSupervisorConfig()">
+          <option value="validation">Validation</option>
+          <option value="navigation">Navigation</option>
+          <option value="learning">Learning</option>
+          <option value="extraction">Extraction</option>
+          <option value="all">All Stages</option>
+        </select>
+      </div>
+      <div class="sv-row">
+        <label>Concurrency:</label>
+        <input type="number" id="supervisor-concurrency" min="1" max="10" value="3" onchange="updateSupervisorConfig()">
+      </div>
+    </div>
+
+    <div class="sv-section">
+      <h4>Worker Assignments</h4>
+      <div id="worker-assignments" class="sv-workers">
+        <div class="sv-empty">Loading workers...</div>
+      </div>
+    </div>
+  </div>
+
+  <style>
+    /* Supervisor Panel Styles */
+    .supervisor-btn {
+      background: linear-gradient(135deg, #7c3aed, #5b21b6) !important;
+      border-color: #7c3aed !important;
+    }
+    .supervisor-btn:hover {
+      background: linear-gradient(135deg, #6d28d9, #4c1d95) !important;
+    }
+
+    .supervisor-panel {
+      position: fixed;
+      top: 120px;
+      right: 20px;
+      width: 320px;
+      background: #1e293b;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+      z-index: 1000;
+      flex-direction: column;
+      font-size: 0.9rem;
+    }
+
+    .sv-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid #475569;
+      background: #0f172a;
+      border-radius: 8px 8px 0 0;
+    }
+    .sv-header h3 {
+      margin: 0;
+      font-size: 1rem;
+      color: #f1f5f9;
+    }
+    .sv-close {
+      background: none;
+      border: none;
+      color: #94a3b8;
+      font-size: 1.5rem;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .sv-close:hover { color: #f1f5f9; }
+
+    .sv-section {
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid #334155;
+    }
+    .sv-section:last-child { border-bottom: none; }
+    .sv-section h4 {
+      margin: 0 0 0.5rem 0;
+      font-size: 0.8rem;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .sv-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.5rem;
+    }
+    .sv-row label { color: #cbd5e1; }
+    .sv-row select, .sv-row input {
+      background: #0f172a;
+      border: 1px solid #475569;
+      color: #f1f5f9;
+      padding: 0.35rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.85rem;
+    }
+    .sv-row input[type="number"] { width: 60px; text-align: center; }
+
+    .sv-status {
+      padding: 0.25rem 0.75rem;
+      border-radius: 4px;
+      font-weight: 600;
+      font-size: 0.75rem;
+    }
+    .sv-status.running { background: #166534; color: #86efac; }
+    .sv-status.stopped { background: #7f1d1d; color: #fca5a5; }
+
+    .sv-btn {
+      width: 100%;
+      padding: 0.5rem 1rem;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: 500;
+      background: #3b82f6;
+      color: white;
+      margin-top: 0.5rem;
+    }
+    .sv-btn:hover { background: #2563eb; }
+    .sv-btn-success { background: #16a34a; }
+    .sv-btn-success:hover { background: #15803d; }
+    .sv-btn-danger { background: #dc2626; }
+    .sv-btn-danger:hover { background: #b91c1c; }
+    .sv-btn-primary { background: #7c3aed; width: auto; }
+    .sv-btn-primary:hover { background: #6d28d9; }
+
+    .sv-workers {
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    .sv-worker-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.35rem 0;
+      border-bottom: 1px solid #334155;
+    }
+    .sv-worker-row:last-child { border-bottom: none; }
+    .sv-worker-id {
+      color: #e2e8f0;
+      font-family: monospace;
+      font-size: 0.85rem;
+    }
+    .sv-role-select {
+      background: #0f172a;
+      border: 1px solid #475569;
+      color: #f1f5f9;
+      padding: 0.25rem 0.35rem;
+      border-radius: 4px;
+      font-size: 0.8rem;
+    }
+    .sv-empty {
+      color: #64748b;
+      font-style: italic;
+      text-align: center;
+      padding: 1rem;
+    }
+  </style>
+
+  <%- include('partials/source-details-modal') %>
+</body>
+</html>

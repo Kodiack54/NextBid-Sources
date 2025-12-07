@@ -1,0 +1,25 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f5; }
+.sticky-wrapper { position: sticky; top: 0; z-index: 100; }
+.header { background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%); color: white; padding: 1rem 2rem; display: flex; align-items: center; gap: 1rem; }
+.header-logo { height: 70px; width: auto; border: 2px solid #fff; border-radius: 4px; }
+.header-text h1 { font-size: 2rem; margin-bottom: 0.25rem; }
+.header-text p { font-size: 0.9rem; opacity: 0.9; }
+nav { background: linear-gradient(135deg, #166534 0%, #15803d 100%); padding: 0.75rem 2rem; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 0; display: flex; justify-content: space-between; align-items: center; }
+nav .nav-left { display: flex; gap: 0.5rem; align-items: center; }
+nav .nav-left a { text-decoration: none; color: rgba(255,255,255,0.85); font-weight: 500; padding: 0.5rem 1rem; border-radius: 6px; transition: all 0.2s; }
+nav .nav-left a:hover { background: rgba(255,255,255,0.1); color: white; }
+nav .nav-left a.active { background: rgba(255,255,255,0.2); color: white; font-weight: 600; }
+nav .nav-right { display: flex; gap: 0.5rem; align-items: center; }
+.action-btn { text-decoration: none; color: white; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); padding: 0.4rem 0.85rem; border-radius: 5px; font-size: 0.8rem; font-weight: 500; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+.action-btn:hover { background: rgba(255,255,255,0.25); border-color: rgba(255,255,255,0.4); }
+.action-btn.active { background: white; color: #1e3a5f; border-color: white; }
+.pagination-control { display: flex; align-items: center; gap: 0.35rem; padding: 0.25rem 0.5rem !important; }
+.pagination-control button { padding: 0.2rem 0.5rem; border: none; background: rgba(255,255,255,0.9); color: #1e3a5f; border-radius: 3px; cursor: pointer; font-weight: 600; }
+.pagination-control button:hover:not(:disabled) { background: white; }
+.pagination-control button:disabled { background: rgba(255,255,255,0.3); color: rgba(255,255,255,0.5); cursor: not-allowed; }
+.pagination-control select { padding: 0.2rem 0.35rem; border: none; border-radius: 3px; font-size: 0.75rem; cursor: pointer; background: rgba(255,255,255,0.9); color: #1e3a5f; }
+.pagination-control .page-info { font-size: 0.7rem; color: rgba(255,255,255,0.8); margin-left: 0.35rem; }
+.filter-btn { background: white; border: 2px solid #e5e7eb; padding: 0.5rem 1rem; margin-left: 0.5rem; border-radius: 6px; cursor: pointer; font-size: 0.85rem; font-weight: 500; transition: all 0.2s; white-space: nowrap; }
+.filter-btn:hover { background: #f3f4f6; border-color: #9ca3af; }
+.filter-btn.active { background: #3b82f6; color: white; border-color: #3b82f6; }

@@ -1,0 +1,36 @@
+# Windows reserved names (problematic files)
+nul
+NUL
+
+# Dependencies
+node_modules/
+
+# Environment variables (contains secrets!)
+.env
+.env.local
+.env.*.local
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Screenshots and materials (may contain sensitive data)
+materials/
+screenshots/
+
+# Build artifacts
+dist/
+build/
+
+# Cache
+.cache/
+.puppeteer/

@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Source Materials - NextBid Sources</title>
+  <link rel="icon" type="image/png" href="/images/nextbid-logo.png">
+  <style>
+    <%- include('partials/header-styles') %>
+
+    .container { padding: 1.5rem; }
+
+    /* Section */
+    .section {
+      background: #16213e;
+      border-radius: 8px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      border: 1px solid #374151;
+    }
+    .section h3 {
+      font-size: 1.25rem;
+      color: #e4e4e7;
+      margin-bottom: 1rem;
+    }
+
+    /* Form Styles */
+    .form-group {
+      margin-bottom: 1.25rem;
+    }
+    .form-group label {
+      display: block;
+      margin-bottom: 0.5rem;
+      font-size: 0.9rem;
+      color: #9ca3af;
+    }
+    .input {
+      background: #0f1628;
+      border: 1px solid #374151;
+      border-radius: 4px;
+      padding: 0.75rem 1rem;
+      color: #e4e4e7;
+      font-size: 0.9rem;
+      width: 100%;
+    }
+    .input:focus {
+      outline: none;
+      border-color: #dc2626;
+    }
+    textarea.input {
+      resize: vertical;
+      min-height: 100px;
+    }
+    .hint {
+      font-size: 0.8rem;
+      color: #6b7280;
+      margin-top: 0.5rem;
+    }
+    .hint code {
+      background: #0f1628;
+      padding: 0.15rem 0.4rem;
+      border-radius: 3px;
+    }
+
+    /* File Upload */
+    .file-upload-area {
+      border: 2px dashed #374151;
+      border-radius: 8px;
+      padding: 2rem;
+      text-align: center;
+      transition: all 0.2s;
+    }
+    .file-upload-area.dragover {
+      border-color: #dc2626;
+      background: rgba(220, 38, 38, 0.05);
+    }
+    .file-upload-content p {
+      color: #9ca3af;
+      margin-bottom: 0.5rem;
+    }
+    .link-btn {
+      background: none;
+      border: none;
+      color: #dc2626;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+    .file-list {
+      margin-top: 1rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .file-item {
+      background: #0f1628;
+      padding: 0.5rem 0.75rem;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.85rem;
+      color: #e4e4e7;
+    }
+
+    /* Buttons */
+    .btn {
+      padding: 0.5rem 1rem;
+      border-radius: 4px;
+      border: 1px solid #374151;
+      background: #16213e;
+      color: #e4e4e7;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: all 0.2s;
+    }
+    .btn:hover { background: #1a1a2e; border-color: #6b7280; }
+    .btn-primary { background: #dc2626; border-color: #dc2626; color: white; }
+    .btn-primary:hover { background: #b91c1c; }
+    .btn-danger { background: transparent; border-color: #ef4444; color: #ef4444; }
+    .btn-danger:hover { background: rgba(239, 68, 68, 0.1); }
+    .btn-sm { padding: 0.25rem 0.5rem; font-size: 0.8rem; }
+
+    /* Materials Grid */
+    .materials-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+      gap: 1rem;
+    }
+    .material-card {
+      background: #0f1628;
+      border-radius: 8px;
+      border: 1px solid #374151;
+      overflow: hidden;
+    }
+    .material-header {
+      padding: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #374151;
+    }
+    .material-source {
+      font-weight: 600;
+      color: #e4e4e7;
+    }
+    .material-type {
+      padding: 0.25rem 0.75rem;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: rgba(59, 130, 246, 0.2);
+      color: #3b82f6;
+    }
+    .material-body {
+      padding: 1rem;
+    }
+    .material-url {
+      color: #3b82f6;
+      text-decoration: none;
+      font-size: 0.85rem;
+      display: block;
+      margin-bottom: 0.5rem;
+      word-break: break-all;
+    }
+    .material-url:hover {
+      text-decoration: underline;
+    }
+    .material-notes {
+      color: #9ca3af;
+      font-size: 0.9rem;
+      margin-bottom: 0.5rem;
+    }
+    .material-files {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+    }
+    .file-link {
+      background: #16213e;
+      padding: 0.25rem 0.5rem;
+      border-radius: 4px;
+      color: #3b82f6;
+      text-decoration: none;
+      font-size: 0.8rem;
+    }
+    .file-link:hover {
+      background: #1a1a2e;
+    }
+    .material-footer {
+      padding: 0.75rem 1rem;
+      border-top: 1px solid #374151;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .material-date {
+      color: #6b7280;
+      font-size: 0.8rem;
+    }
+
+    /* Credentials Section */
+    .credentials-section {
+      background: #16213e;
+      border-radius: 8px;
+      padding: 1.5rem;
+      border: 1px solid #374151;
+    }
+    .form-row {
+      display: flex;
+      gap: 0.75rem;
+      align-items: flex-end;
+      flex-wrap: wrap;
+    }
+    .form-row .input {
+      flex: 1;
+      min-width: 150px;
+    }
+    .credentials-list {
+      margin-top: 1.5rem;
+    }
+    .table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .table th {
+      background: #0f1628;
+      color: #9ca3af;
+      font-weight: 600;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 0.75rem 1rem;
+      text-align: left;
+      border-bottom: 1px solid #374151;
+    }
+    .table td {
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid #374151;
+      color: #e4e4e7;
+      font-size: 0.9rem;
+    }
+    .empty-hint {
+      color: #6b7280;
+      text-align: center;
+      padding: 2rem;
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 3rem;
+      color: #9ca3af;
+    }
+  </style>
+</head>
+<body>
+  <%- include('partials/header', {
+    currentPage: 'materials',
+    workerCount: typeof workerCount !== 'undefined' ? workerCount : 0,
+    queueCount: typeof queueCount !== 'undefined' ? queueCount : 0
+  }) %>
+
+  <div class="container">
+    <!-- Upload Section -->
+    <div class="section">
+      <h3>Add New Material</h3>
+      <form id="upload-form" enctype="multipart/form-data">
+        <div class="form-group">
+          <label>Source Name</label>
+          <input type="text" name="source_name" placeholder="e.g., City_of_Los_Angeles" required class="input">
+          <p class="hint">Use full identifiable names: <code>City_of_San_Diego</code>, <code>Los_Angeles_County</code>, <code>State_of_California_DGS</code></p>
+        </div>
+
+        <div class="form-group">
+          <label>Material Type</label>
+          <select name="material_type" required class="input">
+            <option value="">Select type...</option>
+            <option value="homepage_screenshot">Homepage Screenshot</option>
+            <option value="listing_screenshot">Listing Page Screenshot</option>
+            <option value="navigation_path">Navigation Path Documentation</option>
+            <option value="login_credentials">Login Credentials</option>
+            <option value="api_docs">API Documentation</option>
+            <option value="field_mapping">Field Mapping Guide</option>
+            <option value="other">Other Reference Material</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>URL (optional)</label>
+          <input type="url" name="url" placeholder="https://example.gov/procurement" class="input">
+        </div>
+
+        <div class="form-group">
+          <label>Notes</label>
+          <textarea name="notes" rows="4" placeholder="Describe the navigation path, login requirements, or any special instructions..." class="input"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>Upload Files (screenshots, PDFs, etc.)</label>
+          <div class="file-upload-area" id="file-upload-area">
+            <input type="file" name="files" multiple accept="image/*,.pdf,.doc,.docx,.txt" id="file-input" style="display: none;">
+            <div class="file-upload-content">
+              <p>Drag and drop files here, or <button type="button" class="link-btn" onclick="document.getElementById('file-input').click()">browse</button></p>
+              <p class="hint">Supports: PNG, JPG, PDF, DOC, TXT</p>
+            </div>
+            <div class="file-list" id="file-list"></div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Save Material</button>
+      </form>
+    </div>
+
+    <!-- Materials List -->
+    <div class="section">
+      <h3>Uploaded Materials</h3>
+      <div class="materials-grid" id="materials-grid">
+        <% if (!materials || materials.length === 0) { %>
+          <div class="empty-state">
+            <p>No materials uploaded yet.</p>
+            <p class="hint">Add screenshots, documentation, or navigation instructions to help workers learn new sources.</p>
+          </div>
+        <% } else { %>
+          <% materials.forEach(material => { %>
+            <div class="material-card">
+              <div class="material-header">
+                <span class="material-source"><%= material.source_name %></span>
+                <span class="material-type"><%= material.material_type %></span>
+              </div>
+              <div class="material-body">
+                <% if (material.url) { %>
+                  <a href="<%= material.url %>" target="_blank" class="material-url"><%= material.url %></a>
+                <% } %>
+                <% if (material.notes) { %>
+                  <p class="material-notes"><%= material.notes %></p>
+                <% } %>
+                <% if (material.files && material.files.length > 0) { %>
+                  <div class="material-files">
+                    <% material.files.forEach(file => { %>
+                      <a href="/materials/files/<%= file.path %>" class="file-link" target="_blank">
+                        <%= file.name %>
+                      </a>
+                    <% }) %>
+                  </div>
+                <% } %>
+              </div>
+              <div class="material-footer">
+                <span class="material-date"><%= new Date(material.created_at).toLocaleDateString() %></span>
+                <button class="btn btn-sm btn-danger" onclick="deleteMaterial('<%= material.id %>')">Delete</button>
+              </div>
+            </div>
+          <% }) %>
+        <% } %>
+      </div>
+    </div>
+
+    <!-- Credentials Section -->
+    <div class="credentials-section">
+      <h3>Stored Credentials</h3>
+      <p class="hint" style="margin-bottom: 1rem;">Credentials are stored securely. Only enter credentials for sources that require login.</p>
+
+      <form id="credentials-form">
+        <div class="form-row">
+          <input type="text" name="source_name" placeholder="Source Name" required class="input">
+          <input type="text" name="username" placeholder="Username" class="input">
+          <input type="password" name="password" placeholder="Password" class="input">
+          <input type="text" name="notes" placeholder="Notes (e.g., vendor portal)" class="input">
+          <button type="submit" class="btn btn-primary">Save</button>
+        </div>
+      </form>
+
+      <div class="credentials-list" id="credentials-list">
+        <% if (!credentials || credentials.length === 0) { %>
+          <p class="empty-hint">No credentials stored.</p>
+        <% } else { %>
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Source</th>
+                <th>Username</th>
+                <th>Notes</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% credentials.forEach(cred => { %>
+                <tr>
+                  <td><%= cred.source_name %></td>
+                  <td><%= cred.username %></td>
+                  <td><%= cred.notes || '-' %></td>
+                  <td>
+                    <button class="btn btn-sm btn-danger" onclick="deleteCredential('<%= cred.id %>')">Delete</button>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        <% } %>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // File upload drag and drop
+    const uploadArea = document.getElementById('file-upload-area');
+    const fileInput = document.getElementById('file-input');
+    const fileList = document.getElementById('file-list');
+    let selectedFiles = [];
+
+    uploadArea.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      uploadArea.classList.add('dragover');
+    });
+
+    uploadArea.addEventListener('dragleave', () => {
+      uploadArea.classList.remove('dragover');
+    });
+
+    uploadArea.addEventListener('drop', (e) => {
+      e.preventDefault();
+      uploadArea.classList.remove('dragover');
+      handleFiles(e.dataTransfer.files);
+    });
+
+    fileInput.addEventListener('change', () => {
+      handleFiles(fileInput.files);
+    });
+
+    function handleFiles(files) {
+      selectedFiles = [...selectedFiles, ...Array.from(files)];
+      updateFileList();
+    }
+
+    function updateFileList() {
+      fileList.innerHTML = selectedFiles.map((file, i) => `
+        <div class="file-item">
+          <span>${file.name}</span>
+          <button type="button" class="btn btn-sm" onclick="removeFile(${i})">&times;</button>
+        </div>
+      `).join('');
+    }
+
+    function removeFile(index) {
+      selectedFiles.splice(index, 1);
+      updateFileList();
+    }
+
+    // Form submission
+    document.getElementById('upload-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const formData = new FormData(e.target);
+
+      // Add selected files
+      selectedFiles.forEach(file => {
+        formData.append('files', file);
+      });
+
+      try {
+        const response = await fetch('/materials/upload', {
+          method: 'POST',
+          body: formData
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+          alert('Material saved successfully');
+          location.reload();
+        } else {
+          alert('Error: ' + result.error);
+        }
+      } catch (error) {
+        alert('Upload failed: ' + error.message);
+      }
+    });
+
+    // Credentials form
+    document.getElementById('credentials-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const formData = new FormData(e.target);
+      const data = Object.fromEntries(formData);
+
+      try {
+        const response = await fetch('/materials/credentials', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+          alert('Credentials saved');
+          location.reload();
+        } else {
+          alert('Error: ' + result.error);
+        }
+      } catch (error) {
+        alert('Save failed: ' + error.message);
+      }
+    });
+
+    async function deleteMaterial(id) {
+      if (!confirm('Delete this material?')) return;
+      try {
+        const response = await fetch(`/materials/${id}`, { method: 'DELETE' });
+        const result = await response.json();
+        if (result.success) {
+          location.reload();
+        } else {
+          alert('Delete failed: ' + result.error);
+        }
+      } catch (error) {
+        alert('Delete error: ' + error.message);
+      }
+    }
+
+    async function deleteCredential(id) {
+      if (!confirm('Delete this credential?')) return;
+      try {
+        const response = await fetch(`/materials/credentials/${id}`, { method: 'DELETE' });
+        const result = await response.json();
+        if (result.success) {
+          location.reload();
+        } else {
+          alert('Delete failed: ' + result.error);
+        }
+      } catch (error) {
+        alert('Delete error: ' + error.message);
+      }
+    }
+  </script>
+</body>
+</html>

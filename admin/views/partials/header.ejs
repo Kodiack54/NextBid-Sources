@@ -1,0 +1,186 @@
+<div class="sticky-wrapper">
+  <div class="header">
+    <a href="/" class="header-logo-link">
+      <img src="/images/nextbid-logo.png" alt="NextBid Logo" class="header-logo">
+    </a>
+    <div class="header-text">
+      <h1>NextBid Sources</h1>
+      <p>Universal Web Learning Engine - Source Discovery & Validation</p>
+    </div>
+    <div class="header-nav">
+      <a href="/sources" class="header-nav-btn <%= currentPage === 'sources' ? 'active' : '' %>">Learned Sources</a>
+      <a href="/queue" class="header-nav-btn <%= currentPage === 'queue' ? 'active' : '' %>">Queued Workers</a>
+      <a href="/testing" class="header-nav-btn <%= currentPage === 'testing' ? 'active' : '' %>">Testing Grounds</a>
+      <a href="/deploy" class="header-nav-btn <%= currentPage === 'deploy' ? 'active' : '' %>">Ready for Deployment</a>
+    </div>
+    <div class="header-stats">
+      <div class="header-stat">
+        <div class="header-stat-value" id="workers-count"><%= typeof workerCount !== 'undefined' ? workerCount : 0 %></div>
+        <div class="header-stat-label">Workers</div>
+      </div>
+      <div class="header-stat">
+        <div class="header-stat-value" id="queue-count"><%= typeof queueCount !== 'undefined' ? queueCount : 0 %></div>
+        <div class="header-stat-label">In Queue</div>
+      </div>
+    </div>
+  </div>
+
+  <nav>
+    <div class="nav-left">
+      <%
+        const currentCat = typeof currentCategory !== 'undefined' ? currentCategory : 'all';
+        const currentStat = typeof currentStatus !== 'undefined' ? currentStatus : 'all';
+        const basePath = currentPage === 'sources' ? '/sources' : currentPage === 'queue' ? '/queue' : '';
+        const statusParam = currentStat !== 'all' ? '&status=' + currentStat : '';
+      %>
+      <% if (currentPage === 'sources' || currentPage === 'queue') { %>
+        <a href="<%= basePath %>?category=all<%= statusParam %>" class="cat-filter <%= currentCat === 'all' ? 'active' : '' %>">All</a>
+        <a href="<%= basePath %>?category=federal<%= statusParam %>" class="cat-filter <%= currentCat === 'federal' ? 'active' : '' %>">Federal</a>
+        <a href="<%= basePath %>?category=state<%= statusParam %>" class="cat-filter <%= currentCat === 'state' ? 'active' : '' %>">State</a>
+        <a href="<%= basePath %>?category=local<%= statusParam %>" class="cat-filter <%= currentCat === 'local' ? 'active' : '' %>">Local</a>
+        <a href="<%= basePath %>?category=county<%= statusParam %>" class="cat-filter <%= currentCat === 'county' ? 'active' : '' %>">County</a>
+        <a href="<%= basePath %>?category=school<%= statusParam %>" class="cat-filter <%= currentCat === 'school' ? 'active' : '' %>">School</a>
+        <a href="<%= basePath %>?category=special<%= statusParam %>" class="cat-filter <%= currentCat === 'special' ? 'active' : '' %>">Special</a>
+      <% } %>
+    </div>
+    <div class="nav-right">
+      <% if (currentPage === 'sources') { %>
+        <form class="search-box" action="/sources" method="GET">
+          <input type="text" id="source-search" name="search" placeholder="Search sources..."
+                 oninput="if(typeof filterSources === 'function') filterSources(this.value)"
+                 value="<%= typeof searchQuery !== 'undefined' ? searchQuery : '' %>">
+        </form>
+        <button class="action-btn" onclick="showImportModal()">📥 Import URLs</button>
+      <% } else if (currentPage === 'queue') { %>
+        <button class="action-btn supervisor-btn" onclick="toggleSupervisor()">🤖 Supervisor</button>
+        <button class="action-btn" onclick="startWorkers()">▶️ Start Workers</button>
+        <button class="action-btn" onclick="pauseWorkers()">⏸️ Pause</button>
+      <% } else if (currentPage === 'testing') { %>
+        <button class="action-btn" onclick="runAllTests()">▶️ Run All Tests</button>
+      <% } else if (currentPage === 'deploy') { %>
+        <button class="action-btn" onclick="exportAllSources()">📤 Export All</button>
+      <% } %>
+    </div>
+  </nav>
+</div>
+
+<style>
+  /* Logo Link */
+  .header-logo-link {
+    display: flex;
+    align-items: center;
+    transition: opacity 0.2s;
+  }
+  .header-logo-link:hover {
+    opacity: 0.85;
+  }
+
+  /* Header Navigation Buttons */
+  .header-nav {
+    display: flex;
+    gap: 0.5rem;
+    margin-left: 2rem;
+    align-self: flex-end;
+  }
+  .header-nav-btn {
+    text-decoration: none;
+    color: rgba(255,255,255,0.85);
+    font-size: 0.9rem;
+    font-weight: 500;
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    background: rgba(0,0,0,0.2);
+    border: 1px solid rgba(255,255,255,0.15);
+    transition: all 0.2s;
+  }
+  .header-nav-btn:hover {
+    background: rgba(255,255,255,0.1);
+    color: white;
+    border-color: rgba(255,255,255,0.3);
+  }
+  .header-nav-btn.active {
+    background: white;
+    color: #991b1b;
+    font-weight: 600;
+    border-color: white;
+  }
+
+  /* Header Stats */
+  .header-stats {
+    display: flex;
+    gap: 2rem;
+    margin-left: auto;
+  }
+  .header-stat {
+    text-align: center;
+  }
+  .header-stat-value {
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: white;
+    font-family: 'Segoe UI', monospace;
+    letter-spacing: 1px;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+  }
+  .header-stat-label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: rgba(255,255,255,0.85);
+    letter-spacing: 0.3px;
+    margin-top: 0.25rem;
+  }
+
+  /* Nav Center - Category Filters */
+  .nav-center {
+    display: flex;
+    gap: 0.25rem;
+    align-items: center;
+  }
+  .cat-filter {
+    text-decoration: none;
+    color: rgba(255,255,255,0.7);
+    font-size: 0.8rem;
+    font-weight: 500;
+    padding: 0.35rem 0.7rem;
+    border-radius: 4px;
+    background: rgba(0,0,0,0.2);
+    border: 1px solid rgba(255,255,255,0.1);
+    transition: all 0.2s;
+  }
+  .cat-filter:hover {
+    background: rgba(255,255,255,0.1);
+    color: white;
+    border-color: rgba(255,255,255,0.2);
+  }
+  .cat-filter.active {
+    background: white;
+    color: #991b1b;
+    font-weight: 600;
+    border-color: white;
+  }
+
+  /* Search Box */
+  .search-box {
+    display: flex;
+    align-items: center;
+  }
+  .search-box input {
+    padding: 0.4rem 0.75rem;
+    border-radius: 4px;
+    border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(0,0,0,0.3);
+    color: white;
+    font-size: 0.85rem;
+    width: 180px;
+    transition: all 0.2s;
+  }
+  .search-box input::placeholder {
+    color: rgba(255,255,255,0.5);
+  }
+  .search-box input:focus {
+    outline: none;
+    border-color: rgba(255,255,255,0.4);
+    background: rgba(0,0,0,0.4);
+    width: 220px;
+  }
+</style>

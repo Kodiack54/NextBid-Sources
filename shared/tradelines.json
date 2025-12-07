@@ -1,0 +1,406 @@
+{
+  "comment": "Tradeline configuration for NextBid Engine multi-server architecture",
+  "architecture": "shared_database",
+  "description": "All tradeline servers write to one shared database. Each opportunity is tagged with a 'tradeline' column.",
+  "tradelines": {
+    "sources": {
+      "name": "NextBid Sources",
+      "description": "Source Discovery Pipeline - Find and onboard new procurement portals",
+      "build_priority": 0,
+      "port": 3098,
+      "companies": [],
+      "trades": ["Source Discovery"],
+      "keywords": []
+    },
+    "security": {
+      "name": "DEV NextBid-Security",
+      "description": "Security Systems, Fire Alarm, Access Control, Gates, Doors",
+      "build_priority": 1,
+      "port": 3054,
+      "companies": [
+        "Premier Security & Fire, LLC",
+        "Secured Entry Systems, LLC"
+      ],
+      "trades": [
+        "Security & Fire Safety",
+        "Gate & Door Systems"
+      ],
+      "keywords": [
+        "access control",
+        "CCTV",
+        "security systems",
+        "fire alarm",
+        "intrusion detection",
+        "surveillance",
+        "alarm monitoring",
+        "security monitoring",
+        "alarm installation",
+        "overhead door",
+        "gate systems",
+        "entry automation",
+        "access gates",
+        "automatic doors",
+        "gate repair",
+        "video surveillance",
+        "fire safety",
+        "burglar alarm",
+        "fire suppression",
+        "mass notification",
+        "security camera",
+        "card access",
+        "guard services",
+        "patrol services"
+      ],
+      "unspsc_codes": [
+        "46181500",
+        "46181504",
+        "46181506",
+        "46181507",
+        "46181600",
+        "46191500",
+        "46191501",
+        "45121500",
+        "45121501",
+        "45121600",
+        "45111700"
+      ],
+      "naics_codes": [
+        "561621",
+        "238210",
+        "334290"
+      ],
+      "psc_codes": [
+        "J015",
+        "J016",
+        "J017",
+        "J041"
+      ]
+    },
+    "lowvoltage": {
+      "name": "NextBid-LowVoltage",
+      "description": "Structured Cabling, Data/Telecom Infrastructure, AV Systems, IT Support",
+      "build_priority": 2,
+      "port": 3007,
+      "companies": [
+        "PremTech Solutions, LLC"
+      ],
+      "trades": [
+        "Low Voltage Systems",
+        "Data & Telecommunications",
+        "Audio Visual Systems"
+      ],
+      "keywords": [
+        "low voltage",
+        "structured cabling",
+        "data systems",
+        "network cabling",
+        "fiber optic",
+        "audio visual",
+        "AV systems",
+        "video conferencing",
+        "presentation systems",
+        "digital signage",
+        "sound systems",
+        "public address",
+        "intercom",
+        "telecommunications",
+        "data closet",
+        "network rack",
+        "IT support",
+        "WiFi"
+      ],
+      "unspsc_codes": [
+        "43222600",
+        "43222604",
+        "43232700",
+        "39112000",
+        "30181600",
+        "31151500",
+        "43211500",
+        "43211800"
+      ],
+      "naics_codes": [
+        "238210",
+        "238290",
+        "517410",
+        "541512"
+      ]
+    },
+    "administrative": {
+      "name": "NextBid-Administrative/Procurement",
+      "description": "Administrative Services, Procurement, Bookkeeping, Insurance Claims, Contract Administration",
+      "build_priority": 3,
+      "port": 3003,
+      "companies": [
+        "Keystone Advantage, LLC"
+      ],
+      "trades": [
+        "Administrative Services"
+      ],
+      "keywords": [
+        "administrative",
+        "management",
+        "procurement",
+        "compliance",
+        "HR",
+        "accounting",
+        "consulting",
+        "business services",
+        "bookkeeping",
+        "claims processing",
+        "notary",
+        "contract administration",
+        "office supplies",
+        "purchasing"
+      ],
+      "unspsc_codes": [
+        "80111500",
+        "80111600",
+        "80141600",
+        "80151500",
+        "80151700",
+        "80161500",
+        "80161700",
+        "44121500"
+      ],
+      "naics_codes": [
+        "541611",
+        "541614",
+        "561110",
+        "541219",
+        "541990",
+        "424120"
+      ],
+      "strategic_importance": "Critical for Keystone - procurement contracts (office supplies, toilet paper, pens), insurance claims, notary services"
+    },
+    "facilities": {
+      "name": "NextBid-Facilities",
+      "description": "Janitorial, Custodial, Facility Maintenance, Waste Management",
+      "build_priority": 4,
+      "port": 3004,
+      "companies": [
+        "BlueLine Janitorial, LLC",
+        "TaskPro Services, LLC",
+        "ZeroTrace Environmental, LLC"
+      ],
+      "trades": [
+        "Janitorial & Custodial",
+        "Facility Maintenance",
+        "Environmental Services"
+      ],
+      "keywords": [
+        "janitorial",
+        "cleaning",
+        "custodial",
+        "facilities maintenance",
+        "floor care",
+        "sanitation",
+        "facility maintenance",
+        "handyman",
+        "general maintenance",
+        "carpentry",
+        "painting",
+        "repair services",
+        "waste management",
+        "recycling",
+        "shredding",
+        "environmental cleanup",
+        "disposal",
+        "hazardous waste"
+      ],
+      "unspsc_codes": [
+        "76111500",
+        "76111501",
+        "76111600",
+        "76111601",
+        "76111603",
+        "76121500",
+        "76121600",
+        "76121700",
+        "76121800",
+        "76141500",
+        "72151500",
+        "72151600",
+        "72151100",
+        "72151200"
+      ],
+      "naics_codes": [
+        "561720",
+        "561210",
+        "562111",
+        "562112",
+        "562119",
+        "562920"
+      ]
+    },
+    "construction": {
+      "name": "NextBid-Construction",
+      "description": "Large Electrical Construction, Future: Plumbing, HVAC",
+      "build_priority": 5,
+      "port": 3006,
+      "companies": [
+        "NextPhase Electrical, LLC"
+      ],
+      "trades": [
+        "Electrical Construction"
+      ],
+      "keywords": [
+        "electrical",
+        "wiring",
+        "power distribution",
+        "lighting",
+        "commercial electrical",
+        "industrial electrical"
+      ],
+      "unspsc_codes": [
+        "39111600",
+        "46171600",
+        "72151700",
+        "72151702",
+        "39111603",
+        "46171601",
+        "39121500",
+        "46171640",
+        "39101600",
+        "39111500"
+      ],
+      "naics_codes": [
+        "238210",
+        "238220",
+        "236220"
+      ],
+      "filters": {
+        "min_project_value": 500000,
+        "note": "Focus on large projects only. Small projects handled by TaskPro and PremTech."
+      },
+      "future_expansion": [
+        "Plumbing contractors",
+        "HVAC contractors",
+        "General contractors"
+      ]
+    },
+    "logistics": {
+      "name": "NextBid-Logistics",
+      "description": "Courier, Delivery, Freight, Transportation",
+      "build_priority": 6,
+      "port": 3005,
+      "companies": [
+        "LastMile Express, LLC"
+      ],
+      "trades": [
+        "Courier & Logistics"
+      ],
+      "keywords": [
+        "courier",
+        "delivery",
+        "logistics",
+        "same-day delivery",
+        "freight",
+        "transportation",
+        "shipping"
+      ],
+      "unspsc_codes": [
+        "78111800",
+        "78101500",
+        "78101800"
+      ],
+      "naics_codes": [
+        "492110",
+        "484110",
+        "484121",
+        "493110"
+      ],
+      "note": "No crossover with other trades. Completely separate vertical."
+    }
+  },
+  "shared_database": {
+    "description": "Single Supabase database shared by all tradeline servers and Keystone Portal",
+    "env_url": "SUPABASE_URL",
+    "env_key": "SUPABASE_SERVICE_KEY",
+    "tables": [
+      "discovered_opportunities (with tradeline column)",
+      "companies (with tradeline column)",
+      "trades",
+      "company_trades",
+      "naics_codes",
+      "company_naics_codes",
+      "discovery_queue",
+      "discovery_history"
+    ],
+    "required_changes": [
+      "ALTER TABLE discovered_opportunities ADD COLUMN tradeline VARCHAR(50);",
+      "ALTER TABLE companies ADD COLUMN tradeline VARCHAR(50);",
+      "CREATE INDEX idx_opportunities_tradeline ON discovered_opportunities(tradeline);",
+      "CREATE INDEX idx_companies_tradeline ON companies(tradeline);"
+    ]
+  },
+  "keystone_portal": {
+    "name": "Keystone Portal",
+    "description": "Client-facing CRM that queries shared database with tradeline filtering",
+    "note": "Portal can be built in future phases. Initial focus is NextBid Engine tradeline servers."
+  },
+  "deployment": {
+    "platform": "Render.com",
+    "build_order": [
+      "security",
+      "lowvoltage",
+      "administrative",
+      "facilities",
+      "construction",
+      "logistics"
+    ],
+    "services": [
+      {
+        "name": "nextbid-security",
+        "env": "TRADELINE=security",
+        "url": "security.nextbid.com",
+        "priority": 1,
+        "note": "Renamed from nextbid-technical"
+      },
+      {
+        "name": "nextbid-lowvoltage",
+        "env": "TRADELINE=lowvoltage",
+        "url": "lowvoltage.nextbid.com",
+        "priority": 2,
+        "note": "New deployment, split from technical"
+      },
+      {
+        "name": "nextbid-administrative",
+        "env": "TRADELINE=administrative",
+        "url": "admin.nextbid.com",
+        "priority": 3
+      },
+      {
+        "name": "nextbid-facilities",
+        "env": "TRADELINE=facilities",
+        "url": "facilities.nextbid.com",
+        "priority": 4
+      },
+      {
+        "name": "nextbid-construction",
+        "env": "TRADELINE=construction",
+        "url": "construction.nextbid.com",
+        "priority": 5
+      },
+      {
+        "name": "nextbid-logistics",
+        "env": "TRADELINE=logistics",
+        "url": "logistics.nextbid.com",
+        "priority": 6
+      }
+    ],
+    "note": "Each service connects to the same shared database using SUPABASE_URL and SUPABASE_SERVICE_KEY"
+  },
+  "cost_estimate": {
+    "render": {
+      "nextbid_servers": "6 × $15 = $90/month",
+      "total": "$90/month"
+    },
+    "supabase": {
+      "shared_database": "$25/month (one database for all tradeline servers)",
+      "total": "$25/month"
+    },
+    "grand_total": "$115/month",
+    "note": "Technical tradeline split into Security + LowVoltage to improve discovery performance. 6 focused servers better than 5 overloaded ones."
+  }
+}

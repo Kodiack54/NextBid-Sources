@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Ready for Deployment - NextBid Sources</title>
+  <link rel="icon" type="image/png" href="/images/nextbid-logo.png">
+  <style>
+    <%- include('partials/header-styles') %>
+
+    .page-container { padding: 1.5rem; }
+
+    /* Page Header */
+    .page-header {
+      margin-bottom: 1.5rem;
+    }
+    .page-header h2 {
+      font-size: 1.5rem;
+      color: #e4e4e7;
+      margin-bottom: 0.5rem;
+    }
+    .page-description {
+      color: #9ca3af;
+      font-size: 0.95rem;
+    }
+
+    /* Stats Bar */
+    .stats-bar {
+      display: flex;
+      gap: 2rem;
+      background: #16213e;
+      border-radius: 8px;
+      padding: 1rem 1.5rem;
+      margin-bottom: 1.5rem;
+      border: 1px solid #374151;
+    }
+    .stat-item {
+      text-align: center;
+    }
+    .stat-value {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: #e4e4e7;
+    }
+    .stat-label {
+      font-size: 0.85rem;
+      color: #9ca3af;
+      margin-top: 0.25rem;
+    }
+    .stat-success .stat-value { color: #10b981; }
+    .stat-deployed .stat-value { color: #22c55e; }
+
+    /* Section */
+    .section {
+      margin-bottom: 2rem;
+    }
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+    .section-title {
+      font-size: 1.1rem;
+      color: #e4e4e7;
+      font-weight: 600;
+    }
+
+    /* Sources Grid */
+    .sources-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+      gap: 1rem;
+    }
+
+    /* Source Card */
+    .source-card {
+      background: #16213e;
+      border-radius: 8px;
+      border: 1px solid #374151;
+      overflow: hidden;
+      transition: all 0.2s;
+    }
+    .source-card:hover {
+      border-color: #6b7280;
+    }
+    .source-card.deployed {
+      opacity: 0.7;
+    }
+    .source-header {
+      padding: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 1px solid #374151;
+    }
+    .source-name {
+      font-weight: 600;
+      color: #e4e4e7;
+      font-size: 1rem;
+    }
+    .source-domain {
+      font-size: 0.8rem;
+      color: #9ca3af;
+      margin-top: 0.25rem;
+    }
+    .source-status {
+      padding: 0.25rem 0.75rem;
+      border-radius: 20px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .status-ready { background: rgba(16, 185, 129, 0.2); color: #10b981; }
+    .status-deployed { background: rgba(34, 197, 94, 0.2); color: #22c55e; }
+
+    .source-body {
+      padding: 1rem;
+    }
+    .source-meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+      font-size: 0.8rem;
+      color: #9ca3af;
+    }
+    .source-meta-item {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .source-meta-item strong {
+      color: #e4e4e7;
+    }
+
+    .source-actions {
+      padding: 0.75rem 1rem;
+      border-top: 1px solid #374151;
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    /* Buttons */
+    .btn {
+      padding: 0.5rem 1rem;
+      border-radius: 4px;
+      border: 1px solid #374151;
+      background: #0f1628;
+      color: #e4e4e7;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: all 0.2s;
+    }
+    .btn:hover { background: #1a1a2e; border-color: #6b7280; }
+    .btn-primary { background: #dc2626; border-color: #dc2626; color: white; }
+    .btn-primary:hover { background: #b91c1c; }
+    .btn-success { background: #10b981; border-color: #10b981; color: white; }
+    .btn-success:hover { background: #059669; }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 3rem 2rem;
+      background: #16213e;
+      border-radius: 8px;
+      border: 1px solid #374151;
+    }
+    .empty-state p {
+      color: #9ca3af;
+      margin-bottom: 0.5rem;
+    }
+    .empty-state .hint {
+      font-size: 0.9rem;
+      color: #6b7280;
+    }
+  </style>
+</head>
+<body>
+  <%- include('partials/header', {
+    currentPage: 'deploy',
+    workerCount: typeof workerCount !== 'undefined' ? workerCount : 0,
+    queueCount: typeof queueCount !== 'undefined' ? queueCount : 0
+  }) %>
+
+  <div class="page-container">
+    <div class="page-header">
+      <h2>Ready for Deployment</h2>
+      <p class="page-description">
+        Sources that have been fully learned and tested, ready to export to NextBid Dev.
+      </p>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-bar">
+      <div class="stat-item stat-success">
+        <div class="stat-value"><%= sources.length %></div>
+        <div class="stat-label">Ready to Deploy</div>
+      </div>
+      <div class="stat-item stat-deployed">
+        <div class="stat-value"><%= deployedSources.length %></div>
+        <div class="stat-label">Already Deployed</div>
+      </div>
+    </div>
+
+    <!-- Ready for Deploy -->
+    <div class="section">
+      <div class="section-header">
+        <h3 class="section-title">Ready for Deployment</h3>
+        <% if (sources.length > 0) { %>
+          <button class="btn btn-success" onclick="exportAllSources()">Export All to NextBid Dev</button>
+        <% } %>
+      </div>
+
+      <% if (!sources || sources.length === 0) { %>
+        <div class="empty-state">
+          <p>No sources ready for deployment yet.</p>
+          <p class="hint">Sources will appear here after they've been fully learned and tested.</p>
+        </div>
+      <% } else { %>
+        <div class="sources-grid">
+          <% sources.forEach(source => { %>
+            <div class="source-card">
+              <div class="source-header">
+                <div>
+                  <div class="source-name"><%= source.display_name || source.name || source.domain %></div>
+                  <div class="source-domain"><%= source.domain %></div>
+                </div>
+                <span class="source-status status-ready">Ready</span>
+              </div>
+              <div class="source-body">
+                <div class="source-meta">
+                  <div class="source-meta-item">
+                    <span>Platform:</span>
+                    <strong><%= source.platform_guess || 'Unknown' %></strong>
+                  </div>
+                  <div class="source-meta-item">
+                    <span>Opps Found:</span>
+                    <strong><%= source.relevant_opps_count || 0 %></strong>
+                  </div>
+                </div>
+              </div>
+              <div class="source-actions">
+                <button class="btn" onclick="viewConfig('<%= source.id %>')">View Config</button>
+                <button class="btn btn-success" onclick="deploySource('<%= source.id %>')">Deploy to Dev</button>
+              </div>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
+    </div>
+
+    <!-- Already Deployed -->
+    <% if (deployedSources && deployedSources.length > 0) { %>
+      <div class="section">
+        <div class="section-header">
+          <h3 class="section-title">Already Deployed</h3>
+        </div>
+        <div class="sources-grid">
+          <% deployedSources.forEach(source => { %>
+            <div class="source-card deployed">
+              <div class="source-header">
+                <div>
+                  <div class="source-name"><%= source.display_name || source.name || source.domain %></div>
+                  <div class="source-domain"><%= source.domain %></div>
+                </div>
+                <span class="source-status status-deployed">Deployed</span>
+              </div>
+              <div class="source-body">
+                <div class="source-meta">
+                  <div class="source-meta-item">
+                    <span>Platform:</span>
+                    <strong><%= source.platform_guess || 'Unknown' %></strong>
+                  </div>
+                  <div class="source-meta-item">
+                    <span>Deployed:</span>
+                    <strong><%= source.updated_at ? new Date(source.updated_at).toLocaleDateString() : 'N/A' %></strong>
+                  </div>
+                </div>
+              </div>
+              <div class="source-actions">
+                <button class="btn" onclick="viewConfig('<%= source.id %>')">View Config</button>
+              </div>
+            </div>
+          <% }) %>
+        </div>
+      </div>
+    <% } %>
+  </div>
+
+  <script>
+    function viewConfig(sourceId) {
+      window.location.href = `/sources/${sourceId}/config`;
+    }
+
+    async function deploySource(sourceId) {
+      if (!confirm('Deploy this source to NextBid Dev?')) return;
+
+      try {
+        const response = await fetch(`/sources/${sourceId}/status`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: 'deployed' })
+        });
+        const result = await response.json();
+
+        if (result.success) {
+          alert('Source deployed to NextBid Dev!');
+          location.reload();
+        } else {
+          alert('Deploy failed: ' + result.error);
+        }
+      } catch (error) {
+        alert('Deploy error: ' + error.message);
+      }
+    }
+
+    async function exportAllSources() {
+      if (!confirm('Deploy all ready sources to NextBid Dev?')) return;
+
+      // Get all ready sources and deploy them
+      const cards = document.querySelectorAll('.source-card:not(.deployed)');
+      let deployed = 0;
+
+      for (const card of cards) {
+        const sourceId = card.querySelector('button[onclick*="deploySource"]')?.onclick?.toString().match(/'([^']+)'/)?.[1];
+        if (sourceId) {
+          try {
+            const response = await fetch(`/sources/${sourceId}/status`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ status: 'deployed' })
+            });
+            if ((await response.json()).success) deployed++;
+          } catch (e) {
+            console.error('Failed to deploy:', sourceId);
+          }
+        }
+      }
+
+      alert(`Deployed ${deployed} sources to NextBid Dev!`);
+      location.reload();
+    }
+  </script>
+</body>
+</html>

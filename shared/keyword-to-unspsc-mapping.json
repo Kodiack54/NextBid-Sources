@@ -1,0 +1,41 @@
+{
+  "comment": "Mapping of Security & Fire Safety keywords to UNSPSC codes for CalProcure discovery",
+  "unspsc_info": "UNSPSC = United Nations Standard Products and Services Code (8-digit hierarchical classification)",
+  "mappings": {
+    "access control": ["46181600", "46181504"],
+    "CCTV": ["45121500", "46181507"],
+    "security systems": ["46181500", "46181600"],
+    "intrusion detection": ["46181506"],
+    "surveillance": ["45121500", "46181507"],
+    "alarm monitoring": ["46181500"],
+    "alarm installation": ["46191500"],
+    "fire alarm": ["46191500", "46191501"],
+    "overhead door": ["30181600"],
+    "gate systems": ["30181600"],
+    "entry automation": ["30181600"],
+    "access gates": ["30181600"],
+    "automatic doors": ["30181600"],
+    "gate repair": ["30181600"]
+  },
+  "code_descriptions": {
+    "46181500": "Security systems",
+    "46181504": "Access control systems",
+    "46181506": "Intrusion detection",
+    "46181507": "CCTV equipment",
+    "46181600": "Security access control",
+    "45121500": "Surveillance equipment",
+    "45121501": "Surveillance equipment (variant)",
+    "45121600": "Video surveillance systems",
+    "45111700": "Security monitoring equipment",
+    "46191500": "Fire alarm systems",
+    "46191501": "Fire detection",
+    "30181600": "Gate and door automation"
+  },
+  "notes": [
+    "UNSPSC codes are hierarchical 8-digit codes",
+    "Some keywords map to multiple codes for broader matching",
+    "CalProcure opportunities often have multiple UNSPSC codes",
+    "This mapping should be stored in the trades table as 'unspsc_codes' field",
+    "SECURITY & FIRE SAFETY FOCUS ONLY"
+  ]
+}

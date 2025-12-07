@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Dashboard - NextBid Sources</title>
+  <link rel="icon" type="image/png" href="/images/nextbid-logo.png">
+  <style>
+    <%- include('partials/header-styles') %>
+
+    .container { padding: 1.5rem; }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    .kpi-card {
+      background: #16213e;
+      border-radius: 8px;
+      padding: 1.25rem;
+      text-align: center;
+      border: 1px solid #374151;
+    }
+    .kpi-value {
+      font-size: 2.5rem;
+      font-weight: 700;
+      color: #e4e4e7;
+    }
+    .kpi-label {
+      color: #9ca3af;
+      font-size: 0.9rem;
+      margin-top: 0.5rem;
+    }
+    .kpi-success .kpi-value { color: #10b981; }
+    .kpi-warning .kpi-value { color: #f59e0b; }
+    .kpi-danger .kpi-value { color: #ef4444; }
+    .kpi-info .kpi-value { color: #3b82f6; }
+
+    /* Section Headers */
+    .section {
+      background: #16213e;
+      border-radius: 8px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      border: 1px solid #374151;
+    }
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+    .section-header h2 {
+      font-size: 1.25rem;
+      color: #e4e4e7;
+    }
+    .badge {
+      background: #dc2626;
+      color: white;
+      padding: 0.25rem 0.75rem;
+      border-radius: 20px;
+      font-size: 0.8rem;
+    }
+
+    /* Workers Grid */
+    .workers-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 1rem;
+    }
+    .worker-card {
+      background: #0f1628;
+      border-radius: 8px;
+      border: 1px solid #374151;
+      overflow: hidden;
+    }
+    .worker-header {
+      padding: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #374151;
+    }
+    .worker-name { font-weight: 600; color: #e4e4e7; }
+    .worker-state {
+      padding: 0.25rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .state-idle { background: #374151; color: #9ca3af; }
+    .state-exploring, .state-navigating { background: rgba(59, 130, 246, 0.2); color: #3b82f6; }
+    .state-learning, .state-extracting, .state-validating { background: rgba(245, 158, 11, 0.2); color: #f59e0b; }
+    .state-complete { background: rgba(16, 185, 129, 0.2); color: #10b981; }
+    .state-stuck, .state-error { background: rgba(239, 68, 68, 0.2); color: #ef4444; }
+    .state-paused { background: rgba(107, 114, 128, 0.2); color: #6b7280; }
+    .worker-body { padding: 1rem; }
+    .worker-task { font-size: 0.9rem; color: #9ca3af; margin-bottom: 0.5rem; word-break: break-all; }
+    .worker-meta { font-size: 0.8rem; color: #6b7280; }
+    .worker-actions {
+      padding: 0.75rem 1rem;
+      border-top: 1px solid #374151;
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 3rem;
+      color: #9ca3af;
+    }
+    .empty-state code {
+      background: #0f1628;
+      padding: 0.25rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.85rem;
+    }
+
+    /* Buttons */
+    .btn {
+      padding: 0.5rem 1rem;
+      border-radius: 4px;
+      border: 1px solid #374151;
+      background: #16213e;
+      color: #e4e4e7;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: all 0.2s;
+    }
+    .btn:hover { background: #1a1a2e; border-color: #6b7280; }
+    .btn-primary { background: #dc2626; border-color: #dc2626; color: white; }
+    .btn-primary:hover { background: #b91c1c; }
+    .btn-sm { padding: 0.25rem 0.5rem; font-size: 0.8rem; }
+    .btn-watch { background: #6366f1; color: white; }
+    .btn-watch:hover { background: #4f46e5; }
+    .btn-watch.watching { background: #ef4444; }
+    .btn-watch.watching:hover { background: #dc2626; }
+    .watching-indicator { margin-left: 0.5rem; font-size: 1.1em; }
+
+    /* Quick Add */
+    .quick-add-form { display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap; }
+    .form-group { flex: 1; min-width: 200px; }
+    .form-group label { display: block; margin-bottom: 0.5rem; font-size: 0.85rem; color: #9ca3af; }
+    .input {
+      background: #0f1628;
+      border: 1px solid #374151;
+      border-radius: 4px;
+      padding: 0.75rem 1rem;
+      color: #e4e4e7;
+      font-size: 0.9rem;
+      width: 100%;
+    }
+    .input:focus { outline: none; border-color: #dc2626; }
+    .hint { font-size: 0.8rem; color: #6b7280; margin-top: 0.5rem; }
+    .hint code { background: #0f1628; padding: 0.15rem 0.3rem; border-radius: 3px; }
+
+    /* Activity Log */
+    .activity-log { max-height: 300px; overflow-y: auto; }
+    .activity-item {
+      padding: 0.5rem 0;
+      border-bottom: 1px solid #374151;
+      font-size: 0.9rem;
+      display: flex;
+      gap: 1rem;
+    }
+    .activity-time { color: #6b7280; min-width: 80px; }
+    .activity-message { color: #e4e4e7; }
+    .activity-success .activity-message { color: #10b981; }
+    .activity-warning .activity-message { color: #f59e0b; }
+    .activity-error .activity-message { color: #ef4444; }
+  </style>
+</head>
+<body>
+  <%- include('partials/header', {
+    currentPage: 'dashboard',
+    workerCount: kpis.workers.connected,
+    queueCount: kpis.queue.pending
+  }) %>
+
+  <div class="container">
+    <!-- KPI Cards -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-value" id="kpi-queue-total"><%= kpis.queue.total %></div>
+        <div class="kpi-label">Total in Queue</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-value" id="kpi-pending"><%= kpis.queue.pending %></div>
+        <div class="kpi-label">Pending</div>
+      </div>
+      <div class="kpi-card kpi-info">
+        <div class="kpi-value" id="kpi-in-progress"><%= kpis.queue.inProgress %></div>
+        <div class="kpi-label">In Progress</div>
+      </div>
+      <div class="kpi-card kpi-success">
+        <div class="kpi-value" id="kpi-completed"><%= kpis.queue.completed %></div>
+        <div class="kpi-label">Completed</div>
+      </div>
+      <div class="kpi-card kpi-warning">
+        <div class="kpi-value" id="kpi-stuck"><%= kpis.queue.stuck %></div>
+        <div class="kpi-label">Stuck</div>
+      </div>
+      <div class="kpi-card kpi-danger">
+        <div class="kpi-value" id="kpi-errors"><%= kpis.queue.errored %></div>
+        <div class="kpi-label">Errors</div>
+      </div>
+    </div>
+
+    <!-- Workers Section -->
+    <div class="section">
+      <div class="section-header">
+        <h2>Active Workers</h2>
+        <span class="badge" id="worker-count"><%= kpis.workers.connected %> connected</span>
+      </div>
+
+      <div class="workers-grid" id="workers-grid">
+        <% if (workers.length === 0) { %>
+          <div class="empty-state">
+            <p>No workers connected</p>
+            <p class="hint">Start a worker with: <code>npm run worker -- --id worker-1 --port 10098</code></p>
+          </div>
+        <% } else { %>
+          <% workers.forEach(worker => { %>
+            <div class="worker-card" data-worker-id="<%= worker.id %>">
+              <div class="worker-header">
+                <span class="worker-name"><%= worker.id %></span>
+                <span class="worker-state state-<%= (worker.status?.state || 'idle').toLowerCase() %>">
+                  <%= worker.status?.state || 'IDLE' %>
+                </span>
+              </div>
+              <div class="worker-body">
+                <% if (worker.status?.currentTask) { %>
+                  <div class="worker-task">
+                    <strong>Current:</strong> <%= worker.status.currentTask.source_name || worker.status.currentTask.url %>
+                  </div>
+                <% } %>
+                <div class="worker-meta">
+                  Last heartbeat: <span class="heartbeat-time" data-time="<%= worker.lastHeartbeat %>"></span>
+                </div>
+              </div>
+              <div class="worker-actions">
+                <button class="btn btn-sm" onclick="pauseWorker('<%= worker.id %>')">Pause</button>
+                <button class="btn btn-sm" onclick="resumeWorker('<%= worker.id %>')">Resume</button>
+                <button class="btn btn-sm btn-watch" onclick="toggleWatch('<%= worker.id %>')" data-watching="<%= worker.status?.watching || false %>">
+                  <%= worker.status?.watching ? 'Stop Watch' : 'Watch' %>
+                </button>
+              </div>
+            </div>
+          <% }) %>
+        <% } %>
+      </div>
+    </div>
+
+    <!-- Quick Add URL -->
+    <div class="section">
+      <div class="section-header">
+        <h2>Quick Add URL</h2>
+      </div>
+      <form id="quick-add-form" class="quick-add-form">
+        <div class="form-group">
+          <label>URL</label>
+          <input type="url" name="url" placeholder="https://example.gov/bids" required class="input">
+        </div>
+        <div class="form-group">
+          <label>Source Name</label>
+          <input type="text" name="source_name" placeholder="City_of_Los_Angeles" class="input">
+        </div>
+        <button type="submit" class="btn btn-primary">Add to Queue</button>
+      </form>
+      <p class="hint">Use descriptive names: <code>City_of_San_Diego</code>, <code>Los_Angeles_County</code>, <code>State_of_California_DGS</code></p>
+    </div>
+
+    <!-- Activity Log -->
+    <div class="section">
+      <div class="section-header">
+        <h2>Recent Activity</h2>
+      </div>
+      <div class="activity-log" id="activity-log">
+        <div class="activity-item">
+          <span class="activity-time">--:--</span>
+          <span class="activity-message">Waiting for activity...</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/websocket.js"></script>
+  <script src="/js/dashboard.js"></script>
+</body>
+</html>

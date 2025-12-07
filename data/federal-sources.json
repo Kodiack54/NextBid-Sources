@@ -1,0 +1,496 @@
+{
+  "metadata": {
+    "description": "Federal Labs, NASA Centers, DOD Research, and National Procurement Portals",
+    "created": "2024-12-04",
+    "total_sources": 56,
+    "categories": ["doe_labs", "dod_labs", "nasa_centers", "federal_agencies", "national_coops", "grants_portals"]
+  },
+  "sources": [
+    {
+      "name": "Argonne National Laboratory",
+      "type": "doe_lab",
+      "agency": "DOE",
+      "operator": "UChicago Argonne LLC",
+      "url": "https://www.anl.gov/bus",
+      "region": "IL",
+      "priority": "high",
+      "notes": "Major DOE research lab"
+    },
+    {
+      "name": "Brookhaven National Laboratory",
+      "type": "doe_lab",
+      "agency": "DOE",
+      "url": "https://www.bnl.gov/procurement/",
+      "region": "NY",
+      "priority": "high"
+    },
+    {
+      "name": "Idaho National Laboratory (INL)",
+      "type": "doe_lab",
+      "agency": "DOE",
+      "url": "https://inl.gov/partner-with-inl/business-opportunities/",
+      "region": "ID",
+      "priority": "high"
+    },
+    {
+      "name": "Lawrence Berkeley National Laboratory (LBNL)",
+      "type": "doe_lab",
+      "agency": "DOE",
+      "url": "https://procurement.lbl.gov",
+      "region": "CA",
+      "priority": "high",
+      "notes": "California-based, high priority"
+    },
+    {
+      "name": "Lawrence Livermore National Laboratory (LLNL)",
+      "type": "doe_lab",
+      "agency": "DOE",
+      "url": "https://www.llnl.gov/contractors",
+      "region": "CA",
+      "priority": "high",
+      "notes": "California-based, high priority"
+    },
+    {
+      "name": "Los Alamos National Laboratory (LANL)",
+      "type": "doe_lab",
+      "agency": "DOE",
+      "url": "https://www.lanl.gov/business/vendors/",
+      "region": "NM",
+      "priority": "high"
+    },
+    {
+      "name": "National Energy Technology Laboratory (NETL)",
+      "type": "doe_lab",
+      "agency": "DOE",
+      "url": "https://netl.doe.gov/business",
+      "region": "PA",
+      "priority": "medium"
+    },
+    {
+      "name": "National Renewable Energy Laboratory (NREL)",
+      "type": "doe_lab",
+      "agency": "DOE",
+      "url": "https://www.nrel.gov/contracts/",
+      "region": "CO",
+      "priority": "high"
+    },
+    {
+      "name": "Oak Ridge National Laboratory (ORNL)",
+      "type": "doe_lab",
+      "agency": "DOE",
+      "url": "https://contracts.ornl.gov/",
+      "region": "TN",
+      "priority": "high"
+    },
+    {
+      "name": "Pacific Northwest National Laboratory (PNNL)",
+      "type": "doe_lab",
+      "agency": "DOE",
+      "url": "https://www.pnnl.gov/contracts",
+      "region": "WA",
+      "priority": "high"
+    },
+    {
+      "name": "Princeton Plasma Physics Laboratory (PPPL)",
+      "type": "doe_lab",
+      "agency": "DOE",
+      "url": "https://procurement.pppl.gov/",
+      "region": "NJ",
+      "priority": "medium"
+    },
+    {
+      "name": "Sandia National Laboratories",
+      "type": "doe_lab",
+      "agency": "DOE",
+      "url": "https://www.sandia.gov/business/",
+      "region": "NM",
+      "priority": "high",
+      "notes": "Also has CA location in Livermore"
+    },
+    {
+      "name": "Savannah River National Laboratory",
+      "type": "doe_lab",
+      "agency": "DOE",
+      "url": "https://www.srs.gov/general/busiops/",
+      "region": "SC",
+      "priority": "medium"
+    },
+    {
+      "name": "SLAC National Accelerator Laboratory",
+      "type": "doe_lab",
+      "agency": "DOE",
+      "url": "https://www.slac.stanford.edu/Procurement/",
+      "region": "CA",
+      "priority": "high",
+      "notes": "Stanford-operated, California"
+    },
+    {
+      "name": "Ames National Laboratory",
+      "type": "doe_lab",
+      "agency": "DOE",
+      "url": "https://www.ameslab.gov/business",
+      "region": "IA",
+      "priority": "medium"
+    },
+    {
+      "name": "Fermilab",
+      "type": "doe_lab",
+      "agency": "DOE",
+      "url": "https://procurement.fnal.gov/",
+      "region": "IL",
+      "priority": "high"
+    },
+    {
+      "name": "Thomas Jefferson National Accelerator Facility (Jefferson Lab)",
+      "type": "doe_lab",
+      "agency": "DOE",
+      "url": "https://www.jlab.org/acquisition/",
+      "region": "VA",
+      "priority": "medium"
+    },
+    {
+      "name": "Air Force Research Laboratory (AFRL)",
+      "type": "dod_lab",
+      "agency": "DOD/Air Force",
+      "url": "https://www.wpafb.af.mil/Welcome/AFRL/",
+      "procurement_url": "https://sam.gov",
+      "region": "OH",
+      "priority": "high",
+      "notes": "Primary opportunities on SAM.gov"
+    },
+    {
+      "name": "Naval Information Warfare Center (NIWC/SPAWAR)",
+      "type": "dod_lab",
+      "agency": "DOD/Navy",
+      "url": "https://www.niwc.navy.mil/",
+      "procurement_url": "https://sam.gov",
+      "region": "CA",
+      "priority": "high",
+      "notes": "San Diego based - security/IT contracts"
+    },
+    {
+      "name": "Naval Surface Warfare Centers (NSWC)",
+      "type": "dod_lab",
+      "agency": "DOD/Navy",
+      "url": "https://www.navsea.navy.mil/Home/Warfare-Centers/",
+      "procurement_url": "https://sam.gov",
+      "region": "Multiple",
+      "priority": "high",
+      "notes": "Divisions: Crane, Dahlgren, Carderock, Port Hueneme, Corona"
+    },
+    {
+      "name": "Army Research Laboratory (ARL)",
+      "type": "dod_lab",
+      "agency": "DOD/Army",
+      "url": "https://www.arl.army.mil/",
+      "procurement_url": "https://sam.gov",
+      "region": "MD",
+      "priority": "high"
+    },
+    {
+      "name": "Defense Logistics Agency (DLA)",
+      "type": "dod_agency",
+      "agency": "DOD",
+      "url": "https://www.dibbs.bsm.dla.mil/",
+      "region": "National",
+      "priority": "high",
+      "notes": "DIBBS portal for supplies/equipment"
+    },
+    {
+      "name": "DARPA",
+      "type": "dod_agency",
+      "agency": "DOD",
+      "url": "https://www.darpa.mil/work-with-us/opportunities",
+      "region": "VA",
+      "priority": "medium",
+      "notes": "BAAs and research contracts"
+    },
+    {
+      "name": "NASA Ames Research Center",
+      "type": "nasa_center",
+      "agency": "NASA",
+      "url": "https://www.nasa.gov/ames/",
+      "procurement_url": "https://nasa.gov/office/procurement",
+      "region": "CA",
+      "priority": "high",
+      "notes": "Silicon Valley location - high priority"
+    },
+    {
+      "name": "NASA Armstrong Flight Research Center",
+      "type": "nasa_center",
+      "agency": "NASA",
+      "url": "https://www.nasa.gov/centers/armstrong/",
+      "procurement_url": "https://nasa.gov/office/procurement",
+      "region": "CA",
+      "priority": "high",
+      "notes": "Edwards AFB, California"
+    },
+    {
+      "name": "NASA Glenn Research Center",
+      "type": "nasa_center",
+      "agency": "NASA",
+      "url": "https://www.nasa.gov/glenn/",
+      "procurement_url": "https://nasa.gov/office/procurement",
+      "region": "OH",
+      "priority": "medium"
+    },
+    {
+      "name": "NASA Goddard Space Flight Center",
+      "type": "nasa_center",
+      "agency": "NASA",
+      "url": "https://www.nasa.gov/goddard/",
+      "procurement_url": "https://nasa.gov/office/procurement",
+      "region": "MD",
+      "priority": "high"
+    },
+    {
+      "name": "NASA Jet Propulsion Laboratory (JPL)",
+      "type": "nasa_center",
+      "agency": "NASA",
+      "url": "https://acquisition.jpl.nasa.gov/",
+      "region": "CA",
+      "priority": "high",
+      "notes": "Caltech-operated, Pasadena - high priority for CA"
+    },
+    {
+      "name": "NASA Johnson Space Center",
+      "type": "nasa_center",
+      "agency": "NASA",
+      "url": "https://www.nasa.gov/johnson/",
+      "procurement_url": "https://nasa.gov/office/procurement",
+      "region": "TX",
+      "priority": "high"
+    },
+    {
+      "name": "NASA Kennedy Space Center",
+      "type": "nasa_center",
+      "agency": "NASA",
+      "url": "https://www.nasa.gov/kennedy/",
+      "procurement_url": "https://nasa.gov/office/procurement",
+      "region": "FL",
+      "priority": "high"
+    },
+    {
+      "name": "NASA Langley Research Center",
+      "type": "nasa_center",
+      "agency": "NASA",
+      "url": "https://www.nasa.gov/langley/",
+      "procurement_url": "https://nasa.gov/office/procurement",
+      "region": "VA",
+      "priority": "medium"
+    },
+    {
+      "name": "NASA Marshall Space Flight Center",
+      "type": "nasa_center",
+      "agency": "NASA",
+      "url": "https://www.nasa.gov/marshall/",
+      "procurement_url": "https://nasa.gov/office/procurement",
+      "region": "AL",
+      "priority": "medium"
+    },
+    {
+      "name": "NASA Stennis Space Center",
+      "type": "nasa_center",
+      "agency": "NASA",
+      "url": "https://www.nasa.gov/stennis/",
+      "procurement_url": "https://nasa.gov/office/procurement",
+      "region": "MS",
+      "priority": "medium"
+    },
+    {
+      "name": "NASA Office of Procurement",
+      "type": "nasa_portal",
+      "agency": "NASA",
+      "url": "https://nasa.gov/office/procurement",
+      "region": "National",
+      "priority": "high",
+      "notes": "Central NASA procurement portal"
+    },
+    {
+      "name": "GSA eBuy",
+      "type": "federal_portal",
+      "agency": "GSA",
+      "url": "https://www.ebuy.gsa.gov",
+      "region": "National",
+      "priority": "high",
+      "notes": "GSA schedule quotes and RFQs"
+    },
+    {
+      "name": "GSA Acquisition",
+      "type": "federal_portal",
+      "agency": "GSA",
+      "url": "https://www.gsa.gov/acquisition",
+      "region": "National",
+      "priority": "high"
+    },
+    {
+      "name": "US Postal Service (USPS) Procurement",
+      "type": "federal_portal",
+      "agency": "USPS",
+      "url": "https://about.usps.com/suppliers/",
+      "region": "National",
+      "priority": "high",
+      "notes": "Separate from SAM - own portal"
+    },
+    {
+      "name": "Federal Reserve System Procurement",
+      "type": "federal_portal",
+      "agency": "Federal Reserve",
+      "url": "https://www.federalreserve.gov/secure/payment-services/procurement.htm",
+      "region": "National",
+      "priority": "medium"
+    },
+    {
+      "name": "FAA Procurement (FAST System)",
+      "type": "federal_portal",
+      "agency": "FAA",
+      "url": "https://fast.faa.gov/",
+      "alternate_url": "https://www.faa.gov/about/office_org/headquarters_offices/act/procurement/",
+      "region": "National",
+      "priority": "high"
+    },
+    {
+      "name": "Amtrak Procurement",
+      "type": "federal_portal",
+      "agency": "Amtrak",
+      "url": "https://procurement.amtrak.com",
+      "region": "National",
+      "priority": "medium"
+    },
+    {
+      "name": "TSA Procurement",
+      "type": "federal_portal",
+      "agency": "TSA/DHS",
+      "url": "https://www.tsa.gov/business",
+      "region": "National",
+      "priority": "high",
+      "notes": "Security-focused - high relevance"
+    },
+    {
+      "name": "Department of Homeland Security Acquisition",
+      "type": "federal_portal",
+      "agency": "DHS",
+      "url": "https://www.dhs.gov/do-business-dhs",
+      "region": "National",
+      "priority": "high",
+      "notes": "Security tradeline highly relevant"
+    },
+    {
+      "name": "Department of Justice Business Opportunities",
+      "type": "federal_portal",
+      "agency": "DOJ",
+      "url": "https://www.justice.gov/doj/business-opportunities",
+      "region": "National",
+      "priority": "medium"
+    },
+    {
+      "name": "U.S. Forest Service Incident Procurements",
+      "type": "federal_portal",
+      "agency": "USDA/Forest Service",
+      "url": "https://www.fs.usda.gov/business/incident/",
+      "region": "National",
+      "priority": "high",
+      "notes": "Fire camp contracts - huge potential"
+    },
+    {
+      "name": "Sourcewell",
+      "type": "national_coop",
+      "url": "https://www.sourcewell-mn.gov/",
+      "region": "National",
+      "priority": "high",
+      "notes": "Major cooperative purchasing org"
+    },
+    {
+      "name": "OMNIA Partners",
+      "type": "national_coop",
+      "url": "https://www.omniapartners.com/publicsector",
+      "region": "National",
+      "priority": "high",
+      "notes": "Includes former U.S. Communities"
+    },
+    {
+      "name": "TIPS USA",
+      "type": "national_coop",
+      "url": "https://www.tips-usa.com",
+      "region": "National",
+      "priority": "medium"
+    },
+    {
+      "name": "NASPO ValuePoint",
+      "type": "national_coop",
+      "url": "https://www.naspovaluepoint.org",
+      "region": "National",
+      "priority": "high",
+      "notes": "State purchasing officials cooperative"
+    },
+    {
+      "name": "BuyBoard National Purchasing Cooperative",
+      "type": "national_coop",
+      "url": "https://www.buyboard.com",
+      "region": "National",
+      "priority": "medium"
+    },
+    {
+      "name": "HGACBuy (Houston-Galveston Area Council)",
+      "type": "national_coop",
+      "url": "https://www.hgacbuy.org",
+      "region": "TX",
+      "priority": "medium"
+    },
+    {
+      "name": "Grants.gov",
+      "type": "grants_portal",
+      "agency": "Federal",
+      "url": "https://www.grants.gov",
+      "region": "National",
+      "priority": "low",
+      "notes": "Grants, not direct procurement"
+    },
+    {
+      "name": "NSF Funding & Business Office",
+      "type": "grants_portal",
+      "agency": "NSF",
+      "url": "https://www.nsf.gov/bfa/dias/policy/",
+      "region": "National",
+      "priority": "low"
+    },
+    {
+      "name": "NIH Office of Acquisition",
+      "type": "grants_portal",
+      "agency": "NIH",
+      "url": "https://www.oit.nih.gov/business",
+      "region": "MD",
+      "priority": "medium",
+      "notes": "Has direct contracting opportunities"
+    },
+    {
+      "name": "SAM.gov",
+      "type": "federal_portal",
+      "agency": "Federal",
+      "url": "https://sam.gov",
+      "region": "National",
+      "priority": "critical",
+      "notes": "Primary federal opportunities - already integrated in nextbid-dev"
+    }
+  ],
+  "california_priority": [
+    "Lawrence Berkeley National Laboratory (LBNL)",
+    "Lawrence Livermore National Laboratory (LLNL)",
+    "SLAC National Accelerator Laboratory",
+    "Sandia National Laboratories",
+    "NASA Ames Research Center",
+    "NASA Armstrong Flight Research Center",
+    "NASA Jet Propulsion Laboratory (JPL)",
+    "Naval Information Warfare Center (NIWC/SPAWAR)",
+    "Naval Surface Warfare Centers (NSWC) - Port Hueneme, Corona"
+  ],
+  "security_tradeline_priority": [
+    "TSA Procurement",
+    "Department of Homeland Security Acquisition",
+    "Naval Information Warfare Center (NIWC/SPAWAR)",
+    "Air Force Research Laboratory (AFRL)",
+    "Department of Justice Business Opportunities",
+    "All NASA Centers (facilities security)",
+    "All DOE Labs (security systems)"
+  ]
+}

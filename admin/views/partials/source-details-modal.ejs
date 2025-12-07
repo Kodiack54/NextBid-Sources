@@ -1,0 +1,629 @@
+<%#
+  Shared Source Details Modal
+  Include this partial in any page that needs to show source details.
+
+  Requirements:
+  - Page must pass 'sources' array to the template
+  - Page must have a way to call viewSourceDetails(sourceId)
+%>
+
+<!-- Details Modal Styles -->
+<style>
+  /* Details Modal */
+  .details-modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.7);
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+  }
+  .details-modal .modal-content {
+    background: #16213e;
+    border-radius: 8px;
+    border: 1px solid #374151;
+    padding: 1.5rem;
+    width: 90%;
+    max-width: 700px;
+    max-height: 85vh;
+    overflow-y: auto;
+  }
+  .details-modal .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+  }
+  .details-modal .modal-header h3 {
+    color: #e4e4e7;
+    margin: 0;
+  }
+  .details-modal .modal-close {
+    background: none;
+    border: none;
+    color: #9ca3af;
+    font-size: 1.5rem;
+    cursor: pointer;
+  }
+  .details-modal .modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-top: 1rem;
+  }
+
+  /* Source Info Grid */
+  .source-info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    margin: 1rem 0;
+    font-size: 0.85rem;
+  }
+  .info-item label {
+    color: #6b7280;
+    display: block;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+  }
+  .info-item value {
+    color: #e4e4e7;
+    display: block;
+    margin-top: 0.15rem;
+    word-break: break-all;
+  }
+
+  /* Stats Row */
+  .stats-row {
+    display: flex;
+    gap: 1rem;
+    margin: 1rem 0;
+    flex-wrap: wrap;
+  }
+  .stat-box {
+    background: #0f1628;
+    border: 1px solid #374151;
+    border-radius: 6px;
+    padding: 0.75rem 1rem;
+    flex: 1;
+    min-width: 100px;
+  }
+  .stat-label {
+    color: #6b7280;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+  }
+  .stat-value {
+    color: #e4e4e7;
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-top: 0.25rem;
+  }
+
+  /* Activity Timeline */
+  .activity-timeline {
+    margin: 1rem 0;
+  }
+  .timeline-section {
+    margin-bottom: 1.5rem;
+  }
+  .timeline-section-title {
+    color: #9ca3af;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    padding-bottom: 0.25rem;
+    border-bottom: 1px solid #374151;
+  }
+  .timeline-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.5rem 0;
+    font-size: 0.85rem;
+  }
+  .timeline-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #6b7280;
+    margin-top: 4px;
+    flex-shrink: 0;
+  }
+  .timeline-dot.completed { background: #10b981; }
+  .timeline-dot.in-progress { background: #3b82f6; animation: timeline-pulse 1.5s infinite; }
+  .timeline-dot.error { background: #ef4444; }
+  .timeline-dot.pending { background: #374151; border: 2px solid #6b7280; }
+  .timeline-content {
+    flex: 1;
+  }
+  .timeline-label {
+    color: #e4e4e7;
+    font-weight: 500;
+  }
+  .timeline-meta {
+    color: #6b7280;
+    font-size: 0.75rem;
+    margin-top: 0.15rem;
+  }
+  .timeline-time {
+    color: #9ca3af;
+    font-family: monospace;
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+  @keyframes timeline-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* Activity Log Scrollable Box */
+  .activity-log-box {
+    background: #0f1628;
+    border: 1px solid #374151;
+    border-radius: 6px;
+    max-height: 250px;
+    overflow-y: auto;
+    padding: 0.5rem;
+    font-family: monospace;
+    font-size: 0.8rem;
+  }
+  .activity-log-entry {
+    display: flex;
+    gap: 0.75rem;
+    padding: 0.4rem 0.5rem;
+    border-bottom: 1px solid #1f2937;
+  }
+  .activity-log-entry:last-child {
+    border-bottom: none;
+  }
+  .activity-log-entry:hover {
+    background: rgba(255,255,255,0.02);
+  }
+  .log-time {
+    color: #6b7280;
+    white-space: nowrap;
+    min-width: 140px;
+  }
+  .log-event {
+    color: #10b981;
+    font-weight: 600;
+    min-width: 120px;
+  }
+  .log-event.claimed { color: #3b82f6; }
+  .log-event.validation_started { color: #f59e0b; }
+  .log-event.validation_completed { color: #10b981; }
+  .log-event.navigation_started { color: #f59e0b; }
+  .log-event.navigation_completed { color: #10b981; }
+  .log-event.learning_started { color: #f59e0b; }
+  .log-event.learning_completed { color: #10b981; }
+  .log-event.extraction_started { color: #f59e0b; }
+  .log-event.extraction_completed { color: #10b981; }
+  .log-event.generation_started { color: #f59e0b; }
+  .log-event.generation_completed { color: #10b981; }
+  .log-event.released { color: #8b5cf6; }
+  .log-event.error { color: #ef4444; }
+  .log-worker {
+    color: #9ca3af;
+    min-width: 80px;
+  }
+  .log-details {
+    color: #6b7280;
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .stall-warning {
+    background: rgba(245, 158, 11, 0.15);
+    border: 1px solid #f59e0b;
+    border-radius: 4px;
+    padding: 0.5rem 0.75rem;
+    margin-top: 0.5rem;
+    color: #fbbf24;
+    font-size: 0.8rem;
+  }
+</style>
+
+<!-- Details Modal HTML -->
+<div class="details-modal" id="source-details-modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3 id="details-modal-title">Source Details</h3>
+      <button class="modal-close" onclick="hideSourceDetailsModal()">&times;</button>
+    </div>
+    <div class="modal-body" id="details-modal-body">
+      <!-- Populated by JavaScript -->
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="hideSourceDetailsModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Details Modal JavaScript -->
+<script>
+  // Source data for details modal
+  const sourceDetailsData = {};
+  <% if (typeof sources !== 'undefined' && sources) { %>
+    <% sources.forEach(source => { %>
+    <%
+      // Parse activity_log if it's a string
+      let activityLog = source.activity_log || [];
+      if (typeof activityLog === 'string') {
+        try { activityLog = JSON.parse(activityLog); } catch(e) { activityLog = []; }
+      }
+      if (!Array.isArray(activityLog)) activityLog = [];
+
+      // Parse and sanitize review_notes - remove pageHtml/pageText which can break script tags
+      let safeReviewNotes = null;
+      if (source.review_notes) {
+        try {
+          let rn = typeof source.review_notes === 'string' ? JSON.parse(source.review_notes) : source.review_notes;
+          // Remove large fields that can break JS
+          if (rn.navigation && rn.navigation.snapshot) {
+            delete rn.navigation.snapshot.pageHtml;
+            delete rn.navigation.snapshot.pageText;
+          }
+          safeReviewNotes = JSON.stringify(rn);
+        } catch(e) {
+          safeReviewNotes = null;
+        }
+      }
+
+      // Build safe data object
+      const safeSource = {
+        id: source.id,
+        domain: source.domain,
+        display_name: source.display_name || source.name || source.domain,
+        status: source.status,
+        platform_guess: source.platform_guess,
+        initial_url: source.initial_url,
+        listing_url: source.listing_url,
+        auth_required: source.auth_required,
+        error_message: source.error_message,
+        worker_id: source.worker_id,
+        created_at: source.created_at,
+        updated_at: source.updated_at,
+        review_notes: safeReviewNotes,
+        activity_log: activityLog
+      };
+    %>
+    try { sourceDetailsData['<%= source.id %>'] = <%- JSON.stringify(safeSource) %>; } catch(e) { console.error('Failed to load source:', '<%= source.id %>'); }
+    <% }) %>
+  <% } %>
+
+  function viewSourceDetails(sourceId) {
+    console.log('viewSourceDetails called with:', sourceId);
+    console.log('sourceDetailsData keys:', Object.keys(sourceDetailsData).length);
+    const source = sourceDetailsData[sourceId];
+    if (!source) {
+      console.error('Source not found in sourceDetailsData:', sourceId);
+      alert('Source not found - ID: ' + sourceId);
+      return;
+    }
+    console.log('Found source:', source.domain);
+
+    document.getElementById('details-modal-title').textContent = source.display_name;
+
+    // Parse review_notes if it exists
+    let reviewNotes = {};
+    try {
+      if (source.review_notes) {
+        reviewNotes = JSON.parse(source.review_notes);
+      }
+    } catch (e) {}
+
+    // Activity log
+    const activityLog = source.activity_log || [];
+
+    // Helper to find event timestamp from activity_log
+    const findEventTime = (eventName) => {
+      const entry = activityLog.find(e => e.event === eventName);
+      return entry ? entry.timestamp : null;
+    };
+
+    // Calculate validation duration from activity_log
+    let duration = null;
+    const validationStarted = findEventTime('validation_started');
+    const validationCompleted = findEventTime('validation_completed');
+    if (validationStarted && validationCompleted) {
+      const start = new Date(validationStarted);
+      const end = new Date(validationCompleted);
+      duration = ((end - start) / 1000).toFixed(1);
+    }
+
+    // Format timestamp helper
+    const formatTime = (ts) => {
+      if (!ts) return '--';
+      const d = new Date(ts);
+      return d.toLocaleString();
+    };
+
+    // Build HTML - editable fields for failed sources
+    const isFailed = ['unreachable', 'broken_page', 'error', 'identity_mismatch', 'auth_required', 'dns_error'].includes(source.status);
+
+    // Short ID (last 8 chars of UUID)
+    const shortId = source.id ? source.id.slice(-8) : '--';
+
+    let html = '<div class="source-info-grid">';
+
+    // Source ID first
+    html += '<div class="info-item"><label>Source ID</label><value style="font-family:monospace;color:#3b82f6;">' + shortId + '</value></div>';
+
+    if (isFailed) {
+      // Editable domain field
+      html += '<div class="info-item"><label>Domain</label>' +
+        '<input type="text" id="edit-domain" value="' + (source.domain || '') + '" ' +
+        'style="background:#0f1628;border:1px solid #374151;border-radius:4px;padding:0.35rem 0.5rem;color:#e4e4e7;width:100%;font-size:0.85rem;" /></div>';
+      // Editable initial URL field
+      html += '<div class="info-item"><label>Initial URL (editable)</label>' +
+        '<input type="text" id="edit-initial-url" value="' + (source.initial_url || '') + '" ' +
+        'style="background:#0f1628;border:1px solid #374151;border-radius:4px;padding:0.35rem 0.5rem;color:#e4e4e7;width:100%;font-size:0.85rem;" /></div>';
+    } else {
+      html += '<div class="info-item"><label>Domain</label><value>' + source.domain + '</value></div>';
+      html += '<div class="info-item"><label>Initial URL</label><value>' + (source.initial_url || '--') + '</value></div>';
+    }
+
+    html += '<div class="info-item"><label>Status</label><value>' + (source.status || 'new') + '</value></div>' +
+      '<div class="info-item"><label>Platform</label><value>' + (source.platform_guess || 'Unknown') + '</value></div>' +
+      '<div class="info-item"><label>Auth Required</label><value>' + (source.auth_required ? 'Yes' : 'No') + '</value></div>' +
+      '<div class="info-item"><label>Listing URL</label><value>' + (source.listing_url || '--') + '</value></div>' +
+      '</div>';
+
+    // Add Save & Retry button for failed sources
+    if (isFailed) {
+      html += '<div style="margin: 1rem 0; display: flex; gap: 0.5rem;">' +
+        '<button onclick="saveAndRetrySource(\'' + source.id + '\')" ' +
+        'style="background:#10b981;color:white;border:none;padding:0.5rem 1rem;border-radius:4px;cursor:pointer;font-weight:600;">' +
+        'Save & Retry</button>' +
+        '<button onclick="retrySourceWithoutSave(\'' + source.id + '\')" ' +
+        'style="background:#3b82f6;color:white;border:none;padding:0.5rem 1rem;border-radius:4px;cursor:pointer;">' +
+        'Retry Only</button>' +
+        '</div>'
+    }
+
+    // Stats
+    html += '<div class="stats-row">' +
+      '<div class="stat-box"><div class="stat-label">Duration</div><div class="stat-value">' + (duration ? duration + 's' : '--') + '</div></div>' +
+      '<div class="stat-box"><div class="stat-label">Worker</div><div class="stat-value">' + (source.worker_id || '--') + '</div></div>' +
+      '<div class="stat-box"><div class="stat-label">API Cost</div><div class="stat-value">$0.00</div></div>' +
+      '</div>';
+
+    // Activity Log (scrollable box)
+    html += '<div class="timeline-section">' +
+      '<div class="timeline-section-title">Activity Log</div>' +
+      '<div class="activity-log-box">';
+
+    if (activityLog.length === 0) {
+      html += '<div style="color: #6b7280; padding: 1rem; text-align: center;">No activity logged yet</div>';
+    } else {
+      // Check for stalled worker (claimed but no validation_started within 60 seconds)
+      let stallWarning = null;
+      for (let i = 0; i < activityLog.length; i++) {
+        const entry = activityLog[i];
+        if (entry.event === 'claimed') {
+          const nextEntry = activityLog[i + 1];
+          if (nextEntry && nextEntry.event === 'validation_started') {
+            const claimedTime = new Date(entry.timestamp);
+            const startedTime = new Date(nextEntry.timestamp);
+            const gapSeconds = (startedTime - claimedTime) / 1000;
+            if (gapSeconds > 60) {
+              stallWarning = 'Worker took ' + gapSeconds.toFixed(0) + 's to start after claiming (possible stall)';
+            }
+          } else if (!nextEntry && source.status === 'validating') {
+            // Claimed but no start yet - check how long ago
+            const claimedTime = new Date(entry.timestamp);
+            const now = new Date();
+            const waitingSeconds = (now - claimedTime) / 1000;
+            if (waitingSeconds > 60) {
+              stallWarning = 'Worker claimed ' + waitingSeconds.toFixed(0) + 's ago but hasn\'t started - STALLED?';
+            }
+          }
+        }
+      }
+
+      activityLog.forEach(function(entry) {
+        const time = new Date(entry.timestamp).toLocaleString();
+        const eventClass = entry.event.toLowerCase().replace(/ /g, '_');
+        const details = entry.details ? JSON.stringify(entry.details).substring(0, 50) : '';
+        html += '<div class="activity-log-entry">' +
+          '<span class="log-time">' + time + '</span>' +
+          '<span class="log-event ' + eventClass + '">' + entry.event + '</span>' +
+          '<span class="log-worker">' + (entry.worker_id || '--') + '</span>' +
+          '<span class="log-details" title="' + details + '">' + details + '</span>' +
+          '</div>';
+      });
+
+      if (stallWarning) {
+        html += '</div><div class="stall-warning">' + stallWarning + '</div>';
+      } else {
+        html += '</div>';
+      }
+    }
+
+    html += '</div>';
+
+    // Activity Timeline
+    html += '<div class="activity-timeline"><div class="timeline-section">' +
+      '<div class="timeline-section-title">Validation Pipeline</div>';
+
+    // Created
+    html += '<div class="timeline-item">' +
+      '<div class="timeline-dot completed"></div>' +
+      '<div class="timeline-content">' +
+        '<div class="timeline-label">Source Created</div>' +
+        '<div class="timeline-meta">Added to system</div>' +
+      '</div>' +
+      '<div class="timeline-time">' + formatTime(source.created_at) + '</div>' +
+    '</div>';
+
+    // Claimed (from activity_log)
+    const claimedTime = findEventTime('claimed');
+    if (claimedTime) {
+      // Find worker from the claimed event
+      const claimedEntry = activityLog.find(e => e.event === 'claimed');
+      const claimedWorker = claimedEntry ? claimedEntry.worker_id : source.worker_id;
+      html += '<div class="timeline-item">' +
+        '<div class="timeline-dot completed"></div>' +
+        '<div class="timeline-content">' +
+          '<div class="timeline-label">Claimed by ' + (claimedWorker || 'worker') + '</div>' +
+          '<div class="timeline-meta">Picked up from queue</div>' +
+        '</div>' +
+        '<div class="timeline-time">' + formatTime(claimedTime) + '</div>' +
+      '</div>';
+    } else if (source.worker_id && source.status === 'validating') {
+      html += '<div class="timeline-item">' +
+        '<div class="timeline-dot in-progress"></div>' +
+        '<div class="timeline-content">' +
+          '<div class="timeline-label">Assigned to ' + source.worker_id + '</div>' +
+          '<div class="timeline-meta">Awaiting processing</div>' +
+        '</div>' +
+        '<div class="timeline-time">--</div>' +
+      '</div>';
+    }
+
+    // Validation Started (from activity_log)
+    if (validationStarted) {
+      const dotClass = validationCompleted ? 'completed' : 'in-progress';
+      html += '<div class="timeline-item">' +
+        '<div class="timeline-dot ' + dotClass + '"></div>' +
+        '<div class="timeline-content">' +
+          '<div class="timeline-label">Validation Started</div>' +
+          '<div class="timeline-meta">Checking site reachability and classification</div>' +
+        '</div>' +
+        '<div class="timeline-time">' + formatTime(validationStarted) + '</div>' +
+      '</div>';
+    }
+
+    // Validation Completed (from activity_log)
+    if (validationCompleted) {
+      const isError = ['error', 'unreachable', 'broken_page'].includes(source.status);
+      const dotClass = isError ? 'error' : 'completed';
+      html += '<div class="timeline-item">' +
+        '<div class="timeline-dot ' + dotClass + '"></div>' +
+        '<div class="timeline-content">' +
+          '<div class="timeline-label">Validation Completed</div>' +
+          '<div class="timeline-meta">' + (source.error_message || 'Classification: ' + (reviewNotes.classification || source.status)) + '</div>' +
+        '</div>' +
+        '<div class="timeline-time">' + formatTime(validationCompleted) + '</div>' +
+      '</div>';
+    }
+
+    html += '</div></div>';
+
+    // Validation Details (from review_notes)
+    if (Object.keys(reviewNotes).length > 0) {
+      html += '<div class="timeline-section">' +
+        '<div class="timeline-section-title">Validation Results</div>' +
+        '<div class="source-info-grid">' +
+          '<div class="info-item"><label>Classification</label><value>' + (reviewNotes.classification || '--') + '</value></div>' +
+          '<div class="info-item"><label>Confidence</label><value>' + (reviewNotes.confidence || '--') + '</value></div>' +
+          '<div class="info-item"><label>Has Procurement</label><value>' + (reviewNotes.has_procurement ? 'Yes' : 'No') + '</value></div>' +
+          '<div class="info-item"><label>Has Listing</label><value>' + (reviewNotes.has_listing ? 'Yes' : 'No') + '</value></div>' +
+          '<div class="info-item"><label>Fallback Used</label><value>' + (reviewNotes.fallback_used ? 'Yes' : 'No') + '</value></div>' +
+          '<div class="info-item"><label>Identity Verified</label><value>' + (reviewNotes.identity_verified ? 'Yes' : 'No') + '</value></div>' +
+        '</div>';
+      if (reviewNotes.keywords_found && reviewNotes.keywords_found.length > 0) {
+        html += '<div class="info-item" style="margin-top: 0.5rem;">' +
+          '<label>Keywords Found</label>' +
+          '<value>' + reviewNotes.keywords_found.join(', ') + '</value>' +
+        '</div>';
+      }
+      html += '</div>';
+    }
+
+    // Error message
+    if (source.error_message) {
+      html += '<div class="timeline-section">' +
+        '<div class="timeline-section-title">Error</div>' +
+        '<div style="color: #ef4444; font-size: 0.85rem;">' + source.error_message + '</div>' +
+      '</div>';
+    }
+
+    document.getElementById('details-modal-body').innerHTML = html;
+    document.getElementById('source-details-modal').style.display = 'flex';
+  }
+
+  function hideSourceDetailsModal() {
+    document.getElementById('source-details-modal').style.display = 'none';
+  }
+
+  // Close modal on escape key
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+      hideSourceDetailsModal();
+    }
+  });
+
+  // Close modal on backdrop click
+  document.getElementById('source-details-modal')?.addEventListener('click', function(e) {
+    if (e.target.id === 'source-details-modal') hideSourceDetailsModal();
+  });
+
+  // Save changes and retry source
+  async function saveAndRetrySource(sourceId) {
+    const newDomain = document.getElementById('edit-domain')?.value?.trim();
+    const newInitialUrl = document.getElementById('edit-initial-url')?.value?.trim();
+
+    if (!newDomain && !newInitialUrl) {
+      alert('Please enter at least a domain or initial URL');
+      return;
+    }
+
+    try {
+      // First update the source with new values
+      const updateData = {
+        status: 'queued',
+        worker_id: null,
+        error_message: null,
+        listing_url: null,
+        review_notes: null
+      };
+
+      if (newDomain) updateData.domain = newDomain;
+      if (newInitialUrl) updateData.initial_url = newInitialUrl;
+
+      const response = await fetch('/sources/' + sourceId + '/update-and-retry', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ domain: newDomain, initial_url: newInitialUrl })
+      });
+
+      const result = await response.json();
+      if (result.success) {
+        hideSourceDetailsModal();
+        location.reload();
+      } else {
+        alert('Failed to update: ' + result.error);
+      }
+    } catch (error) {
+      alert('Error: ' + error.message);
+    }
+  }
+
+  // Retry without saving changes
+  async function retrySourceWithoutSave(sourceId) {
+    try {
+      const response = await fetch('/sources/' + sourceId + '/rework', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      });
+
+      const result = await response.json();
+      if (result.success) {
+        hideSourceDetailsModal();
+        location.reload();
+      } else {
+        alert('Failed to retry: ' + result.error);
+      }
+    } catch (error) {
+      alert('Error: ' + error.message);
+    }
+  }
+</script>

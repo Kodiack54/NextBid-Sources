@@ -1,0 +1,78 @@
+<details class="advanced-filters-nav">
+  <summary>🔍 Advanced Filters</summary>
+  <div style="position: fixed; left: 25%; top: 200px; background: #ffffff; padding: 1.5rem; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.25); border: 1px solid #e5e7eb; width: 600px; max-width: 50%; z-index: 10000;">
+    <h3 style="margin-bottom: 1rem; color: #667eea;">Quick Filters</h3>
+    <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem; flex-wrap: wrap;">
+      <a href="/opportunities?notice_type=Solicitation" class="btn-sm btn-success">🔥 Solicitations</a>
+      <a href="/opportunities?notice_type=Presolicitation" class="btn-sm btn-warning">📢 Presolicitations</a>
+      <a href="/opportunities?notice_type=Sources%20Sought" class="btn-sm" style="background: #10b981;">🔍 Sources Sought</a>
+      <a href="/opportunities?notice_type=Award%20Notice&show_expired=true" class="btn-sm" style="background: #6b7280;">🏆 Awards</a>
+      <a href="/opportunities?source=SAM.gov" class="btn-sm" style="background: #3b82f6;">🇺🇸 SAM.gov</a>
+      <a href="/opportunities?source=CalProcure" class="btn-sm" style="background: #f59e0b;">🌴 CalProcure</a>
+    </div>
+    <h3 style="margin-bottom: 1rem; color: #667eea;">Search & Filter</h3>
+    <form method="GET" action="/opportunities">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 0.75rem;">
+        <input type="text" name="search" placeholder="Search by title..." value="<%= filters.search || '' %>" style="padding: 0.5rem; border: 2px solid #e5e7eb; border-radius: 6px; font-size: 0.85rem;">
+
+        <select name="company_id" style="padding: 0.5rem; border: 2px solid #e5e7eb; border-radius: 6px; font-size: 0.85rem;">
+          <option value="">All Companies</option>
+          <% companies.forEach(c => { %>
+            <option value="<%= c.id %>" <%= filters.company_id == c.id ? 'selected' : '' %>><%= c.company_name %></option>
+          <% }); %>
+        </select>
+
+        <select name="source" style="padding: 0.5rem; border: 2px solid #e5e7eb; border-radius: 6px; font-size: 0.85rem;">
+          <option value="">All Sources</option>
+          <% uniqueSources.forEach(s => { %>
+            <option value="<%= s %>" <%= filters.source === s ? 'selected' : '' %>><%= s %></option>
+          <% }); %>
+        </select>
+
+        <select name="status" style="padding: 0.5rem; border: 2px solid #e5e7eb; border-radius: 6px; font-size: 0.85rem;">
+          <option value="">All Pipeline Stages</option>
+          <option value="new_discovery_awaiting_details" <%= filters.status === 'new_discovery_awaiting_details' ? 'selected' : '' %>>Stage 1: Discovery</option>
+          <option value="details_scraped" <%= filters.status === 'details_scraped' ? 'selected' : '' %>>Stage 2: SOW Extracted</option>
+          <option value="summary_generated" <%= filters.status === 'summary_generated' ? 'selected' : '' %>>Stage 3: Pursuing</option>
+          <option value="ready_for_review" <%= filters.status === 'ready_for_review' ? 'selected' : '' %>>Stage 4: AI Summary</option>
+          <option value="details_unavailable" <%= filters.status === 'details_unavailable' ? 'selected' : '' %>>Details Unavailable</option>
+        </select>
+
+        <select name="naics" style="padding: 0.5rem; border: 2px solid #e5e7eb; border-radius: 6px; font-size: 0.85rem;">
+          <option value="">All NAICS Codes</option>
+          <% allNAICS.forEach(n => { %>
+            <option value="<%= n.code %>" <%= filters.naics === n.code ? 'selected' : '' %>><%= n.code %> - <%= n.description %></option>
+          <% }); %>
+        </select>
+
+        <select name="set_aside" style="padding: 0.5rem; border: 2px solid #e5e7eb; border-radius: 6px; font-size: 0.85rem;">
+          <option value="">All Set-Asides</option>
+          <% uniqueSetAsides.forEach(sa => { %>
+            <option value="<%= sa %>" <%= filters.set_aside === sa ? 'selected' : '' %>><%= sa %></option>
+          <% }); %>
+        </select>
+
+        <select name="state" style="padding: 0.5rem; border: 2px solid #e5e7eb; border-radius: 6px; font-size: 0.85rem;">
+          <option value="">All States</option>
+          <% usStates.forEach(st => { %>
+            <option value="<%= st %>" <%= filters.state === st ? 'selected' : '' %>><%= st %></option>
+          <% }); %>
+        </select>
+
+        <select name="notice_type" style="padding: 0.5rem; border: 2px solid #e5e7eb; border-radius: 6px; font-size: 0.85rem;">
+          <option value="">All Notice Types</option>
+          <% uniqueNoticeTypes.forEach(nt => { %>
+            <option value="<%= nt %>" <%= filters.notice_type === nt ? 'selected' : '' %>><%= nt %></option>
+          <% }); %>
+        </select>
+
+        <div style="display: flex; align-items: center; gap: 0.5rem;">
+          <input type="checkbox" name="show_expired" value="true" id="show_expired" <%= filters.show_expired === 'true' ? 'checked' : '' %>>
+          <label for="show_expired" style="margin: 0; font-size: 0.85rem;">Show Expired</label>
+        </div>
+
+        <button type="submit" style="padding: 0.5rem 1rem; background: #667eea; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 0.85rem; grid-column: span 2;">🔍 Apply Filters</button>
+      </div>
+    </form>
+  </div>
+</details>
