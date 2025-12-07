@@ -33,9 +33,9 @@ const STATUS_PROGRESSION = {
 // Map roles to source statuses they work on
 const ROLE_TO_STATUS = {
   validation: 'queued',
-  navigation: 'validated',
-  learning: 'navigated',
-  extraction: 'learned'
+  navigation: 'queued_navigation',
+  learning: 'queued_learning',
+  extraction: 'queued_extraction'
 };
 
 /**
@@ -107,6 +107,65 @@ function getWorkerAssignment(workerId) {
  */
 function isWorkRole(role) {
   return WORK_ROLES.includes(role);
+}
+
+/**
+ * Queue sources for a specific stage
+ * @param {string} fromStatus - The current status to move from
+ * @param {string} toStatus - The status to move to
+ * @param {number} count - Number of sources to queue
+ * @returns {object} - { success, message, count, sources }
+ */
+async function queueSourcesForStage(fromStatus, toStatus, count = 5) {
+  const limit = Math.min(count || 5, 50);
+
+  try {
+    // Get sources with the specified status
+    const { data: sources, error: fetchError } = await from('nextsource_candidate_sources')
+      .select('id, display_name, domain')
+      .eq('status', fromStatus)
+      .order('created_at', { ascending: true })
+      .limit(limit);
+
+    if (fetchError) throw fetchError;
+
+    if (!sources || sources.length === 0) {
+      logger.info(`No sources with status '${fromStatus}' to queue`);
+      return {
+        success: true,
+        message: `No sources with status '${fromStatus}' to queue`,
+        count: 0,
+        sources: []
+      };
+    }
+
+    // Update them to the new status
+    const sourceIds = sources.map(s => s.id);
+    const { error: updateError } = await from('nextsource_candidate_sources')
+      .update({
+        status: toStatus,
+        updated_at: new Date().toISOString()
+      })
+      .in('id', sourceIds);
+
+    if (updateError) throw updateError;
+
+    logger.info(`Queued sources: ${fromStatus} -> ${toStatus}`, {
+      count: sources.length,
+      sources: sources.map(s => s.domain)
+    });
+
+    return {
+      success: true,
+      message: `Moved ${sources.length} source(s) from '${fromStatus}' to '${toStatus}'`,
+      count: sources.length,
+      sources: sources.map(s => ({ id: s.id, domain: s.domain, name: s.display_name }))
+    };
+
+  } catch (error) {
+    logger.error('Queue sources for stage error', { error: error.message, fromStatus, toStatus });
+    return { success: false, error: error.message };
+  }
 }
 
 /**
@@ -336,6 +395,7 @@ module.exports = {
   isWorkRole,
 
   // Queue operations
+  queueSourcesForStage,
   queueNewSources,
   getSourceCounts,
   getSourcesForStage,

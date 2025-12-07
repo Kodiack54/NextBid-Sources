@@ -121,7 +121,10 @@ function cleanupOldLogs() {
   }
 }
 
-function formatMessage(level, message, meta = {}) {
+/**
+ * Format message for file logging (detailed JSON)
+ */
+function formatFileMessage(level, message, meta = {}) {
   const timestamp = new Date().toISOString();
   const metaString = Object.keys(meta).length > 0
     ? ` | ${JSON.stringify(meta)}`
@@ -130,9 +133,58 @@ function formatMessage(level, message, meta = {}) {
   return `[${timestamp}] [${level}] ${message}${metaString}`;
 }
 
+/**
+ * Format message for console (human-readable)
+ */
+function formatConsoleMessage(level, message, meta = {}) {
+  const time = new Date().toLocaleTimeString();
+  const module = meta.module || '';
+  const workerId = meta.workerId || '';
+
+  // Build a clean, readable message
+  let parts = [];
+
+  // Add worker ID if present
+  if (workerId) {
+    parts.push(`[${workerId}]`);
+  } else if (module && module.includes('Worker')) {
+    // Extract worker ID from module name like "Worker:worker-1"
+    const match = module.match(/Worker[:\-](\S+)/);
+    if (match) parts.push(`[${match[1]}]`);
+  }
+
+  // Add relevant context based on what's in meta
+  if (meta.domain) {
+    parts.push(`${meta.domain}`);
+  } else if (meta.sourceId) {
+    parts.push(`source:${meta.sourceId.slice(0, 8)}`);
+  }
+
+  // Add the main message
+  parts.push(message);
+
+  // Add key details inline (not as JSON blob)
+  const extras = [];
+  if (meta.stage) extras.push(`stage=${meta.stage}`);
+  if (meta.status) extras.push(`status=${meta.status}`);
+  if (meta.success !== undefined) extras.push(meta.success ? 'OK' : 'FAILED');
+  if (meta.error && typeof meta.error === 'string') extras.push(`error="${meta.error}"`);
+  if (meta.count !== undefined) extras.push(`count=${meta.count}`);
+  if (meta.delayMs) extras.push(`waiting ${meta.delayMs/1000}s`);
+  if (meta.port) extras.push(`port=${meta.port}`);
+  if (meta.pid) extras.push(`pid=${meta.pid}`);
+  if (meta.role) extras.push(`role=${meta.role}`);
+
+  if (extras.length > 0) {
+    parts.push(`(${extras.join(', ')})`);
+  }
+
+  return `${time} ${parts.join(' ')}`;
+}
+
 function writeToFile(level, message, meta) {
   const logFile = path.join(logsDir, `${new Date().toISOString().split('T')[0]}.log`);
-  const formattedMessage = formatMessage(level, message, meta);
+  const formattedMessage = formatFileMessage(level, message, meta);
 
   // Check rotation before writing
   rotateLogIfNeeded(logFile);
@@ -142,17 +194,34 @@ function writeToFile(level, message, meta) {
 
 function logToConsole(level, message, meta) {
   const colors = {
-    ERROR: '\x1b[31m',
-    WARN: '\x1b[33m',
-    INFO: '\x1b[36m',
-    DEBUG: '\x1b[90m'
+    ERROR: '\x1b[31m',    // Red
+    WARN: '\x1b[33m',     // Yellow
+    INFO: '\x1b[36m',     // Cyan
+    DEBUG: '\x1b[90m'     // Gray
   };
+  const bold = '\x1b[1m';
   const reset = '\x1b[0m';
 
-  const color = colors[level] || '';
-  const formattedMessage = formatMessage(level, message, meta);
+  // Level indicators
+  const levelIcons = {
+    ERROR: '❌',
+    WARN: '⚠️ ',
+    INFO: '→',
+    DEBUG: '·'
+  };
 
-  console.log(`${color}${formattedMessage}${reset}`);
+  const color = colors[level] || '';
+  const icon = levelIcons[level] || '';
+  const formattedMessage = formatConsoleMessage(level, message, meta);
+
+  // Make errors and warnings stand out more
+  if (level === 'ERROR') {
+    console.log(`${color}${bold}${icon} ${formattedMessage}${reset}`);
+  } else if (level === 'WARN') {
+    console.log(`${color}${icon} ${formattedMessage}${reset}`);
+  } else {
+    console.log(`${color}${icon} ${formattedMessage}${reset}`);
+  }
 }
 
 class Logger {

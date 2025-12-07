@@ -89,21 +89,25 @@ const DANGEROUS_PATTERNS = [
   /yahoo\.com/i
 ];
 
-// Known procurement platforms - finding these means we found the source
-const PROCUREMENT_PLATFORMS = [
+// LIVE platforms - already working on NextBid servers, skip to testing
+const LIVE_PLATFORMS = [
+  { pattern: /caleprocure\.ca\.gov/i, name: 'CaleProcure' },
   { pattern: /planetbids?\.com/i, name: 'PlanetBids' },
+  { pattern: /sam\.gov/i, name: 'SAM.gov' },
+  { pattern: /publicpurchase\.com/i, name: 'PublicPurchase' }
+];
+
+// Known procurement platforms - still need full discovery process
+const PROCUREMENT_PLATFORMS = [
   { pattern: /bidnet(direct)?\.com/i, name: 'BidNet' },
   { pattern: /opengov\.com/i, name: 'OpenGov' },
-  { pattern: /bonfire\.com/i, name: 'Bonfire' },
+  { pattern: /bonfire(hub)?\.com/i, name: 'Bonfire' },
   { pattern: /ionwave\.net/i, name: 'IonWave' },
-  { pattern: /publicpurchase\.com/i, name: 'PublicPurchase' },
   { pattern: /bidexpress\.com/i, name: 'BidExpress' },
   { pattern: /periscope/i, name: 'Periscope' },
   { pattern: /negometrix/i, name: 'Negometrix' },
   { pattern: /jaggaer/i, name: 'Jaggaer' },
   { pattern: /perfect\.com/i, name: 'Perfect Commerce' },
-  // State/government procurement portals
-  { pattern: /caleprocure\.ca\.gov/i, name: 'CaleProcure' },
   { pattern: /bidsync\.com/i, name: 'BidSync' },
   { pattern: /demandstar\.com/i, name: 'DemandStar' },
   { pattern: /bidamount\.com/i, name: 'BidAmount' },
@@ -131,6 +135,23 @@ const PORTAL_REDIRECT_INDICATORS = [
   'view our bids at',
   'procurement system',
   'e-procurement'
+];
+
+// Text patterns indicating they use an external platform for bids
+// These match phrases like "Check out SAM.gov" or "Visit SAM.gov for opportunities"
+const EXTERNAL_PLATFORM_PHRASES = [
+  { pattern: /check\s+out\s+sam\.gov/i, platform: 'SAM.gov' },
+  { pattern: /visit\s+sam\.gov/i, platform: 'SAM.gov' },
+  { pattern: /posted\s+(on|at|to)\s+sam\.gov/i, platform: 'SAM.gov' },
+  { pattern: /opportunities\s+(on|at)\s+sam\.gov/i, platform: 'SAM.gov' },
+  { pattern: /sam\.gov\s+for\s+(current\s+)?opportunities/i, platform: 'SAM.gov' },
+  { pattern: /bids?\s+(are\s+)?(on|at|posted\s+to)\s+sam\.gov/i, platform: 'SAM.gov' },
+  { pattern: /check\s+out\s+planetbids?/i, platform: 'PlanetBids' },
+  { pattern: /visit\s+planetbids?/i, platform: 'PlanetBids' },
+  { pattern: /posted\s+(on|at|to)\s+planetbids?/i, platform: 'PlanetBids' },
+  { pattern: /check\s+out\s+bidnet/i, platform: 'BidNet' },
+  { pattern: /visit\s+bidnet/i, platform: 'BidNet' },
+  { pattern: /posted\s+(on|at|to)\s+bidnet/i, platform: 'BidNet' }
 ];
 
 // Keywords that indicate auction/surplus (NextBidder) vs opportunities (NextBid)
@@ -218,6 +239,18 @@ function checkProcurementPlatform(url) {
  */
 function checkAuctionPlatform(url) {
   for (const platform of AUCTION_PLATFORMS) {
+    if (platform.pattern.test(url)) {
+      return platform.name;
+    }
+  }
+  return null;
+}
+
+/**
+ * Check if URL is a LIVE platform (already on NextBid servers - skip to testing)
+ */
+function checkLivePlatform(url) {
+  for (const platform of LIVE_PLATFORMS) {
     if (platform.pattern.test(url)) {
       return platform.name;
     }
@@ -486,6 +519,25 @@ async function run(source, workerId) {
         }
       }
 
+      // Check for text mentioning external platform (e.g., "Check out SAM.gov for opportunities")
+      const externalPlatformCheck = await checkForExternalPlatformMention(page);
+      if (externalPlatformCheck.found) {
+        logger.info('Found external platform mention in text', {
+          platform: externalPlatformCheck.platform,
+          matchedText: externalPlatformCheck.matchedText
+        });
+        // Add to potential listings with external_platform type
+        if (!potentialListings.find(p => p.platform === externalPlatformCheck.platform && p.type === 'external_platform')) {
+          potentialListings.push({
+            url: currentUrl, // The page where we found this
+            platform: externalPlatformCheck.platform,
+            confidence: 85,
+            type: 'external_platform',
+            matchedText: externalPlatformCheck.matchedText
+          });
+        }
+      }
+
       // Check if current page looks like a listing page
       const listingCheck = await checkIfListingPage(page);
       if (listingCheck.isListing && listingCheck.confidence >= 50) {
@@ -618,18 +670,23 @@ async function run(source, workerId) {
 
     // Sort by confidence and pick best PROCUREMENT listing
     const procurementListings = potentialListings.filter(p =>
-      p.type === 'procurement_portal' || p.type === 'procurement_listing' || p.type === 'redirect_portal'
+      p.type === 'procurement_portal' || p.type === 'procurement_listing' || p.type === 'redirect_portal' || p.type === 'external_platform'
     );
     procurementListings.sort((a, b) => b.confidence - a.confidence);
+
+    // Track if this is an external platform (uses SAM.gov, etc.)
+    let isExternalPlatform = false;
 
     if (procurementListings.length > 0) {
       const best = procurementListings[0];
       foundListingUrl = best.url;
       foundPlatform = best.platform || null;
+      isExternalPlatform = best.type === 'external_platform';
       logger.info('Selected best procurement listing', {
         url: foundListingUrl,
         platform: foundPlatform,
-        confidence: best.confidence
+        confidence: best.confidence,
+        isExternalPlatform
       });
     }
 
@@ -722,9 +779,62 @@ async function run(source, workerId) {
 
     if (foundListingUrl) {
       // Found the listing page!
-      updateData.status = 'navigated';
       updateData.error_message = null;
-      updateData.listing_url = foundListingUrl;
+
+      // Check if this is an external platform mention (e.g., "Check out SAM.gov")
+      // In this case, the listing_url stays as the source page, not the external platform
+      if (isExternalPlatform) {
+        // Don't change listing_url - keep it pointing to their procurement info page
+        // Check if the external platform is a LIVE one (already on NextBid servers)
+        const isLiveExternalPlatform = LIVE_PLATFORMS.some(p =>
+          p.name.toLowerCase() === foundPlatform?.toLowerCase()
+        );
+
+        if (isLiveExternalPlatform) {
+          // External platform is LIVE - skip to testing
+          updateData.status = 'in_testing';
+          logger.info('External LIVE platform detected - skipping to testing', {
+            sourceId: source.id,
+            platform: foundPlatform,
+            infoPage: foundListingUrl
+          });
+        } else {
+          // External platform not yet live
+          updateData.status = 'navigated';
+          logger.info('External platform detected - source uses external platform for bids', {
+            sourceId: source.id,
+            platform: foundPlatform,
+            infoPage: foundListingUrl
+          });
+        }
+      } else {
+        updateData.listing_url = foundListingUrl;
+
+        // Check if this is a LIVE platform (already working on NextBid servers)
+        const livePlatform = checkLivePlatform(foundListingUrl);
+
+        if (livePlatform) {
+          // LIVE platform - skip straight to testing (extractor already exists)
+          updateData.status = 'in_testing';
+          // TODO: updateData.platform = livePlatform; // Add when platform column exists
+          logger.info('LIVE platform detected - skipping to testing', {
+            sourceId: source.id,
+            platform: livePlatform,
+            listingUrl: foundListingUrl
+          });
+        } else {
+          // All other sources (including known but not-yet-live platforms) need learning stage
+          updateData.status = 'navigated';
+          if (foundPlatform) {
+            // TODO: updateData.platform = foundPlatform; // Add when platform column exists
+            logger.info('Known platform detected - needs discovery', {
+              sourceId: source.id,
+              platform: foundPlatform,
+              listingUrl: foundListingUrl
+            });
+          }
+        }
+      }
       // TODO: Uncomment when 'product' column is added to database
       // updateData.product = 'NextBid'; // Mark as NextBid (procurement opportunities)
 
@@ -735,16 +845,21 @@ async function run(source, workerId) {
         start_url: startUrl,
         listing_url: foundListingUrl,
         platform: foundPlatform,
+        external_platform: isExternalPlatform,
+        live_platform: isExternalPlatform ? null : checkLivePlatform(foundListingUrl),
         pages_visited: pagesVisited,
         urls_discovered: discoveredUrls.length,
-        nextbidder_sources_created: createdNextBidderSources
+        nextbidder_sources_created: createdNextBidderSources,
+        skipped_to_testing: !isExternalPlatform && !!checkLivePlatform(foundListingUrl)
       };
       updateData.review_notes = JSON.stringify(existingNotes);
 
       logger.info('Navigation successful', {
         sourceId: source.id,
         listingUrl: foundListingUrl,
-        platform: foundPlatform
+        platform: foundPlatform,
+        isExternalPlatform,
+        nextStatus: updateData.status
       });
 
     } else if (pagesVisited >= MAX_PAGES_PER_SESSION) {
@@ -955,6 +1070,25 @@ async function checkIfListingPage(page) {
 
   } catch (error) {
     return { isListing: false, confidence: 0 };
+  }
+}
+
+/**
+ * Check if page text mentions using an external platform for bids
+ * Returns the platform name if found, null otherwise
+ */
+async function checkForExternalPlatformMention(page) {
+  try {
+    const pageText = await page.evaluate(() => document.body.innerText);
+
+    for (const { pattern, platform } of EXTERNAL_PLATFORM_PHRASES) {
+      if (pattern.test(pageText)) {
+        return { found: true, platform, matchedText: pageText.match(pattern)?.[0] };
+      }
+    }
+    return { found: false };
+  } catch (error) {
+    return { found: false };
   }
 }
 

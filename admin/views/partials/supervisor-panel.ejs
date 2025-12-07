@@ -1,0 +1,1451 @@
+<!-- Supervisor Panel - Slide-out control panel for workers and queue management -->
+<div id="supervisor-panel" class="supervisor-panel" style="display: none;">
+  <div class="sv-header">
+    <h3>Supervisor Control</h3>
+    <button class="sv-close" onclick="closeSupervisorPanel()">&times;</button>
+  </div>
+
+  <!-- WORKERS SECTION - TOP -->
+  <div class="sv-section sv-workers-section">
+    <h4>Workers</h4>
+    <div id="worker-cards" class="sv-worker-cards">
+      <div class="sv-worker-card" data-worker-id="worker-1">
+        <div class="sv-worker-header">
+          <span class="sv-worker-name">worker-1</span>
+          <span class="sv-worker-state sv-state-offline" id="worker-1-state">OFFLINE</span>
+        </div>
+        <div class="sv-worker-body">
+          <div class="sv-worker-task" id="worker-1-task"></div>
+          <div class="sv-worker-meta" id="worker-1-meta">--</div>
+          <div class="sv-worker-log" id="worker-log-worker-1">
+            <div class="sv-log-empty">No recent activity</div>
+          </div>
+        </div>
+        <div class="sv-worker-controls">
+          <select class="sv-role-select" id="worker-1-role" onchange="setWorkerRole('worker-1', this.value)">
+            <option value="">-- Role --</option>
+            <option value="validation">Validation</option>
+            <option value="navigation">Navigation</option>
+            <option value="learning">Learning</option>
+            <option value="extraction">Extraction</option>
+            <option value="manual">Manual</option>
+          </select>
+        </div>
+        <div class="sv-worker-actions">
+          <button class="sv-btn sv-btn-xs" onclick="pauseWorker('worker-1')">Pause</button>
+          <button class="sv-btn sv-btn-xs sv-btn-success" onclick="resumeWorker('worker-1')">Resume</button>
+          <button class="sv-btn sv-btn-xs sv-btn-watch" id="worker-1-watch" onclick="toggleWatch('worker-1')">Watch</button>
+          <button class="sv-btn sv-btn-xs sv-btn-logs" onclick="showWorkerLogs('worker-1')">Logs</button>
+          <button class="sv-btn sv-btn-xs sv-btn-danger" id="worker-1-reboot" onclick="rebootOrStartWorker('worker-1')">Start</button>
+        </div>
+      </div>
+      <div class="sv-worker-card" data-worker-id="worker-2">
+        <div class="sv-worker-header">
+          <span class="sv-worker-name">worker-2</span>
+          <span class="sv-worker-state sv-state-offline" id="worker-2-state">OFFLINE</span>
+        </div>
+        <div class="sv-worker-body">
+          <div class="sv-worker-task" id="worker-2-task"></div>
+          <div class="sv-worker-meta" id="worker-2-meta">--</div>
+          <div class="sv-worker-log" id="worker-log-worker-2">
+            <div class="sv-log-empty">No recent activity</div>
+          </div>
+        </div>
+        <div class="sv-worker-controls">
+          <select class="sv-role-select" id="worker-2-role" onchange="setWorkerRole('worker-2', this.value)">
+            <option value="">-- Role --</option>
+            <option value="validation">Validation</option>
+            <option value="navigation">Navigation</option>
+            <option value="learning">Learning</option>
+            <option value="extraction">Extraction</option>
+            <option value="manual">Manual</option>
+          </select>
+        </div>
+        <div class="sv-worker-actions">
+          <button class="sv-btn sv-btn-xs" onclick="pauseWorker('worker-2')">Pause</button>
+          <button class="sv-btn sv-btn-xs sv-btn-success" onclick="resumeWorker('worker-2')">Resume</button>
+          <button class="sv-btn sv-btn-xs sv-btn-watch" id="worker-2-watch" onclick="toggleWatch('worker-2')">Watch</button>
+          <button class="sv-btn sv-btn-xs sv-btn-logs" onclick="showWorkerLogs('worker-2')">Logs</button>
+          <button class="sv-btn sv-btn-xs sv-btn-danger" id="worker-2-reboot" onclick="rebootOrStartWorker('worker-2')">Start</button>
+        </div>
+      </div>
+      <div class="sv-worker-card" data-worker-id="worker-3">
+        <div class="sv-worker-header">
+          <span class="sv-worker-name">worker-3</span>
+          <span class="sv-worker-state sv-state-offline" id="worker-3-state">OFFLINE</span>
+        </div>
+        <div class="sv-worker-body">
+          <div class="sv-worker-task" id="worker-3-task"></div>
+          <div class="sv-worker-meta" id="worker-3-meta">--</div>
+          <div class="sv-worker-log" id="worker-log-worker-3">
+            <div class="sv-log-empty">No recent activity</div>
+          </div>
+        </div>
+        <div class="sv-worker-controls">
+          <select class="sv-role-select" id="worker-3-role" onchange="setWorkerRole('worker-3', this.value)">
+            <option value="">-- Role --</option>
+            <option value="validation">Validation</option>
+            <option value="navigation">Navigation</option>
+            <option value="learning">Learning</option>
+            <option value="extraction">Extraction</option>
+            <option value="manual">Manual</option>
+          </select>
+        </div>
+        <div class="sv-worker-actions">
+          <button class="sv-btn sv-btn-xs" onclick="pauseWorker('worker-3')">Pause</button>
+          <button class="sv-btn sv-btn-xs sv-btn-success" onclick="resumeWorker('worker-3')">Resume</button>
+          <button class="sv-btn sv-btn-xs sv-btn-watch" id="worker-3-watch" onclick="toggleWatch('worker-3')">Watch</button>
+          <button class="sv-btn sv-btn-xs sv-btn-logs" onclick="showWorkerLogs('worker-3')">Logs</button>
+          <button class="sv-btn sv-btn-xs sv-btn-danger" id="worker-3-reboot" onclick="rebootOrStartWorker('worker-3')">Start</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUEUE MANAGEMENT SECTION -->
+  <div class="sv-section">
+    <h4>Queue Management</h4>
+    <div class="sv-queue-row">
+      <div class="sv-queue-item">
+        <span class="sv-queue-label">New &rarr; Validation</span>
+        <span id="new-count-display" class="sv-queue-count">0 available</span>
+        <div class="sv-queue-controls">
+          <input type="number" id="queue-new-count" min="1" max="50" value="5">
+          <button class="sv-btn sv-btn-sm" onclick="queueFromNew()">Queue</button>
+        </div>
+      </div>
+      <div class="sv-queue-item">
+        <span class="sv-queue-label">Validated &rarr; Navigation</span>
+        <span id="validated-count-display" class="sv-queue-count">0 ready</span>
+        <div class="sv-queue-controls">
+          <input type="number" id="queue-nav-count" min="1" max="50" value="5">
+          <button class="sv-btn sv-btn-sm" onclick="queueForNavigation()">Queue</button>
+        </div>
+      </div>
+      <div class="sv-queue-item">
+        <span class="sv-queue-label">Navigated &rarr; Learning</span>
+        <span id="navigated-count-display" class="sv-queue-count">0 ready</span>
+        <div class="sv-queue-controls">
+          <input type="number" id="queue-learning-count" min="1" max="50" value="5">
+          <button class="sv-btn sv-btn-sm" onclick="queueForLearning()">Queue</button>
+        </div>
+      </div>
+      <div class="sv-queue-item">
+        <span class="sv-queue-label">Learned &rarr; Extraction</span>
+        <span id="learned-count-display" class="sv-queue-count">0 ready</span>
+        <div class="sv-queue-controls">
+          <input type="number" id="queue-extraction-count" min="1" max="50" value="5">
+          <button class="sv-btn sv-btn-sm" onclick="queueForExtraction()">Queue</button>
+        </div>
+      </div>
+      <div class="sv-queue-item">
+        <span class="sv-queue-label">Extracted &rarr; Deployed</span>
+        <span id="extracted-count-display" class="sv-queue-count">0 ready</span>
+        <div class="sv-queue-controls">
+          <input type="number" id="queue-deploy-count" min="1" max="50" value="5">
+          <button class="sv-btn sv-btn-sm" onclick="queueForDeploy()">Queue</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AUTOPILOT SECTION -->
+  <div class="sv-section sv-section-compact">
+    <div class="sv-row">
+      <span>Autopilot:</span>
+      <span id="supervisor-status" class="sv-status stopped">OFF</span>
+      <button id="supervisor-toggle" class="sv-btn sv-btn-sm sv-btn-success" onclick="toggleAutopilot()">Start</button>
+    </div>
+  </div>
+</div>
+
+<!-- Worker Full Logs Modal -->
+<div id="worker-logs-modal" class="sv-logs-modal" style="display: none;">
+  <div class="sv-logs-modal-content">
+    <div class="sv-logs-modal-header">
+      <h3 id="logs-modal-title">Worker Logs</h3>
+      <div class="sv-logs-modal-actions">
+        <button class="sv-btn sv-btn-sm" onclick="refreshServerLogs()">Refresh</button>
+        <button class="sv-btn sv-btn-sm sv-btn-danger" onclick="closeLogsModal()">&times;</button>
+      </div>
+    </div>
+    <div class="sv-logs-filters">
+      <select id="logs-worker-filter" onchange="refreshServerLogs()">
+        <option value="all">All Workers</option>
+        <option value="worker-1">Worker 1</option>
+        <option value="worker-2">Worker 2</option>
+        <option value="worker-3">Worker 3</option>
+        <option value="Admin">Admin</option>
+      </select>
+      <select id="logs-level-filter" onchange="refreshServerLogs()">
+        <option value="all">All Levels</option>
+        <option value="ERROR">Errors</option>
+        <option value="WARN">Warnings</option>
+        <option value="INFO">Info</option>
+        <option value="DEBUG">Debug</option>
+      </select>
+      <input type="text" id="logs-search" placeholder="Search logs..." onkeyup="debounceLogSearch()">
+      <select id="logs-limit" onchange="refreshServerLogs()">
+        <option value="100">Last 100</option>
+        <option value="200" selected>Last 200</option>
+        <option value="500">Last 500</option>
+        <option value="1000">Last 1000</option>
+      </select>
+    </div>
+    <div class="sv-logs-modal-body" id="logs-modal-body">
+      <div class="sv-logs-empty">Loading logs...</div>
+    </div>
+    <div class="sv-logs-modal-footer">
+      <span id="logs-count">0 logs</span>
+    </div>
+  </div>
+</div>
+
+<style>
+/* Supervisor Panel Styles - scaled 1.25x */
+.supervisor-btn {
+  background: linear-gradient(135deg, #7c3aed, #5b21b6) !important;
+  border-color: #7c3aed !important;
+}
+.supervisor-btn:hover {
+  background: linear-gradient(135deg, #6d28d9, #4c1d95) !important;
+}
+
+.supervisor-panel {
+  position: fixed;
+  top: 120px;
+  right: 20px;
+  width: 1125px;
+  max-height: calc(100vh - 140px);
+  overflow-y: auto;
+  background: #1e293b;
+  border: 1px solid #475569;
+  border-radius: 10px;
+  box-shadow: 0 12px 50px rgba(0,0,0,0.4);
+  z-index: 1000;
+  flex-direction: column;
+  font-size: 1.125rem;
+}
+
+.sv-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.95rem 1.25rem;
+  border-bottom: 1px solid #475569;
+  background: #0f172a;
+  border-radius: 10px 10px 0 0;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  cursor: move;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.sv-header.dragging {
+  cursor: grabbing;
+}
+.sv-header h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  color: #f1f5f9;
+}
+.sv-close {
+  background: none;
+  border: none;
+  color: #94a3b8;
+  font-size: 1.875rem;
+  cursor: pointer;
+  line-height: 1;
+}
+.sv-close:hover { color: #f1f5f9; }
+
+.sv-section {
+  padding: 0.95rem 1.25rem;
+  border-bottom: 1px solid #334155;
+}
+.sv-section:last-child { border-bottom: none; }
+.sv-section h4 {
+  margin: 0 0 0.625rem 0;
+  font-size: 1rem;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+.sv-section-compact { padding: 0.625rem 1.25rem; }
+
+.sv-worker-badge {
+  background: #3b82f6;
+  color: white;
+  padding: 0.2rem 0.625rem;
+  border-radius: 12px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* Worker Cards */
+.sv-worker-cards {
+  display: flex;
+  flex-direction: row;
+  gap: 0.625rem;
+}
+
+.sv-worker-card {
+  flex: 1;
+  min-width: 0;
+  background: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.sv-worker-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.625rem 0.95rem;
+  background: #1a2744;
+  border-bottom: 1px solid #334155;
+}
+
+.sv-worker-name {
+  font-weight: 600;
+  color: #e2e8f0;
+  font-size: 1.125rem;
+}
+
+.sv-worker-state {
+  padding: 0.25rem 0.625rem;
+  border-radius: 5px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.sv-state-offline { background: #1f2937; color: #6b7280; }
+.sv-state-starting { background: #854d0e; color: #fde047; animation: pulse-starting 1s infinite; }
+.sv-state-rebooting { background: #9a3412; color: #fdba74; animation: pulse-starting 1s infinite; }
+.sv-state-online { background: #065f46; color: #6ee7b7; }
+@keyframes pulse-starting {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+.sv-state-idle { background: #374151; color: #9ca3af; }
+.sv-state-paused { background: #7f1d1d; color: #fca5a5; }
+.sv-state-manual { background: #7c3aed; color: #c4b5fd; }
+.sv-state-validation, .sv-state-validating { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
+.sv-state-navigation, .sv-state-navigating { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+.sv-state-learning { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+.sv-state-extraction, .sv-state-extracting { background: rgba(168, 85, 247, 0.2); color: #c084fc; }
+.sv-state-error { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+
+.sv-worker-body {
+  padding: 0.625rem 0.95rem;
+}
+
+.sv-worker-task {
+  font-size: 1rem;
+  color: #94a3b8;
+  margin-bottom: 0.3rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sv-worker-meta {
+  font-size: 0.875rem;
+  color: #64748b;
+}
+
+.sv-worker-log {
+  margin-top: 0.625rem;
+  max-height: 75px;
+  overflow-y: auto;
+  background: #0a0f1a;
+  border-radius: 5px;
+  padding: 0.45rem 0.625rem;
+  font-size: 0.875rem;
+  font-family: monospace;
+}
+.sv-log-empty {
+  color: #475569;
+  font-style: italic;
+}
+.sv-log-entry {
+  color: #94a3b8;
+  padding: 0.125rem 0;
+  border-bottom: 1px solid #1e293b;
+}
+.sv-log-entry:last-child { border-bottom: none; }
+.sv-log-time { color: #64748b; margin-right: 0.625rem; }
+
+.sv-worker-controls {
+  padding: 0.625rem 0.95rem;
+  border-top: 1px solid #334155;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.sv-worker-actions {
+  padding: 0.625rem 0.95rem;
+  border-top: 1px solid #334155;
+  display: flex;
+  gap: 0.45rem;
+}
+
+/* Queue Management */
+.sv-queue-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.sv-queue-item {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  flex-wrap: wrap;
+}
+
+.sv-queue-label {
+  color: #cbd5e1;
+  font-size: 1.0625rem;
+  min-width: 175px;
+}
+
+.sv-queue-count {
+  color: #64748b;
+  font-size: 0.9375rem;
+  flex: 1;
+}
+
+.sv-queue-controls {
+  display: flex;
+  gap: 0.3rem;
+  margin-left: auto;
+}
+
+.sv-queue-controls input {
+  width: 62px;
+  background: #0f172a;
+  border: 1px solid #475569;
+  color: #f1f5f9;
+  padding: 0.3rem;
+  border-radius: 5px;
+  font-size: 1rem;
+  text-align: center;
+}
+
+/* General Controls */
+.sv-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.625rem;
+  gap: 0.625rem;
+}
+.sv-row:last-child { margin-bottom: 0; }
+.sv-row label { color: #cbd5e1; }
+.sv-row select, .sv-row input {
+  background: #0f172a;
+  border: 1px solid #475569;
+  color: #f1f5f9;
+  padding: 0.45rem 0.625rem;
+  border-radius: 5px;
+  font-size: 1.0625rem;
+}
+.sv-row input[type="number"] { width: 75px; text-align: center; }
+
+.sv-status {
+  padding: 0.3rem 0.95rem;
+  border-radius: 5px;
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+.sv-status.running { background: #166534; color: #86efac; }
+.sv-status.stopped { background: #7f1d1d; color: #fca5a5; }
+
+/* Buttons */
+.sv-btn {
+  padding: 0.625rem 1.25rem;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  font-weight: 500;
+  background: #3b82f6;
+  color: white;
+  font-size: 1.0625rem;
+  transition: all 0.2s;
+}
+.sv-btn:hover { background: #2563eb; }
+.sv-btn-sm { padding: 0.375rem 0.75rem; font-size: 1rem; }
+.sv-btn-xs { padding: 0.25rem 0.5rem; font-size: 0.875rem; }
+.sv-btn-success { background: #16a34a; }
+.sv-btn-success:hover { background: #15803d; }
+.sv-btn-danger { background: #dc2626; }
+.sv-btn-danger:hover { background: #b91c1c; }
+.sv-btn-primary { background: #7c3aed; }
+.sv-btn-primary:hover { background: #6d28d9; }
+.sv-btn-watch { background: #6366f1; }
+.sv-btn-watch:hover { background: #4f46e5; }
+.sv-btn-watch-active { background: #ef4444; }
+.sv-btn-watch-active:hover { background: #dc2626; }
+.sv-btn-logs { background: #f59e0b; }
+.sv-btn-logs:hover { background: #d97706; }
+
+/* Logs Modal */
+.sv-logs-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.7);
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sv-logs-modal-content {
+  background: #1e293b;
+  border: 1px solid #475569;
+  border-radius: 10px;
+  width: 90%;
+  max-width: 900px;
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+}
+.sv-logs-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid #475569;
+  background: #0f172a;
+  border-radius: 10px 10px 0 0;
+}
+.sv-logs-modal-header h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  color: #f1f5f9;
+}
+.sv-logs-modal-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+.sv-logs-filters {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: #1e293b;
+  border-bottom: 1px solid #475569;
+  flex-wrap: wrap;
+}
+.sv-logs-filters select,
+.sv-logs-filters input {
+  background: #0f172a;
+  border: 1px solid #475569;
+  color: #f1f5f9;
+  padding: 0.4rem 0.6rem;
+  border-radius: 5px;
+  font-size: 0.875rem;
+}
+.sv-logs-filters input {
+  flex: 1;
+  min-width: 150px;
+}
+.sv-logs-modal-footer {
+  padding: 0.5rem 1rem;
+  background: #1e293b;
+  border-top: 1px solid #475569;
+  font-size: 0.875rem;
+  color: #94a3b8;
+  border-radius: 0 0 10px 10px;
+}
+.sv-logs-modal-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1rem;
+  background: #0a0f1a;
+  font-family: monospace;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  max-height: 60vh;
+}
+.sv-logs-empty {
+  color: #475569;
+  font-style: italic;
+  text-align: center;
+  padding: 2rem;
+}
+.sv-full-log-entry {
+  padding: 0.3rem 0;
+  border-bottom: 1px solid #1e293b;
+  color: #e2e8f0;
+}
+.sv-full-log-entry:last-child { border-bottom: none; }
+.sv-full-log-time {
+  color: #64748b;
+  margin-right: 0.75rem;
+  font-size: 0.875rem;
+}
+.sv-full-log-type {
+  display: inline-block;
+  min-width: 80px;
+  padding: 0.1rem 0.4rem;
+  border-radius: 3px;
+  font-size: 0.75rem;
+  margin-right: 0.5rem;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+.sv-full-log-type-status { background: #3b82f6; color: white; }
+.sv-full-log-type-task { background: #10b981; color: white; }
+.sv-full-log-type-error { background: #ef4444; color: white; }
+.sv-full-log-type-system { background: #8b5cf6; color: white; }
+.sv-full-log-type-info { background: #6b7280; color: white; }
+
+/* Server log levels */
+.sv-full-log-level {
+  display: inline-block;
+  min-width: 50px;
+  padding: 0.1rem 0.4rem;
+  border-radius: 3px;
+  font-size: 0.7rem;
+  margin-right: 0.5rem;
+  text-transform: uppercase;
+  font-weight: 600;
+  text-align: center;
+}
+.sv-full-log-level-error { background: #ef4444; color: white; }
+.sv-full-log-level-warn { background: #f59e0b; color: white; }
+.sv-full-log-level-info { background: #3b82f6; color: white; }
+.sv-full-log-level-debug { background: #6b7280; color: white; }
+
+.sv-full-log-module {
+  color: #a78bfa;
+  font-size: 0.8rem;
+  margin-right: 0.5rem;
+  font-weight: 500;
+}
+.sv-full-log-module::after {
+  content: ':';
+}
+
+.sv-log-meta {
+  display: block;
+  margin-top: 0.25rem;
+  margin-left: 2rem;
+  font-size: 0.75rem;
+  color: #64748b;
+  font-family: monospace;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+/* Role Select */
+.sv-role-select {
+  background: #0f172a;
+  border: 1px solid #475569;
+  color: #f1f5f9;
+  padding: 0.3rem 0.45rem;
+  border-radius: 5px;
+  font-size: 0.9375rem;
+  flex: 1;
+}
+
+.sv-empty {
+  color: #64748b;
+  font-style: italic;
+  text-align: center;
+  padding: 1.25rem;
+}
+</style>
+
+<script>
+// ============================================
+// Supervisor Panel JavaScript
+// ============================================
+// Only declare if not already declared by the parent page
+if (typeof supervisorState === 'undefined') {
+  var supervisorState = {
+    enabled: false,
+    mode: 'validation',
+    concurrency: 3,
+    workerAssignments: {}
+  };
+}
+
+function toggleSupervisor() {
+  const panel = document.getElementById('supervisor-panel');
+  if (panel.style.display === 'none' || !panel.style.display) {
+    panel.style.display = 'flex';
+    refreshSupervisorState();
+    refreshSourceCounts();
+    // Request workers list from server
+    if (typeof adminWs !== 'undefined' && adminWs.readyState === WebSocket.OPEN) {
+      adminWs.send(JSON.stringify({ type: 'get_workers' }));
+    }
+  } else {
+    panel.style.display = 'none';
+  }
+}
+
+function closeSupervisorPanel() {
+  document.getElementById('supervisor-panel').style.display = 'none';
+}
+
+async function refreshSupervisorState() {
+  try {
+    const response = await fetch('/api/supervisor/state');
+    const state = await response.json();
+    supervisorState = state;
+    updateSupervisorUI();
+  } catch (e) {
+    console.error('Failed to get supervisor state:', e);
+  }
+}
+
+function updateSupervisorUI() {
+  const toggleBtn = document.getElementById('supervisor-toggle');
+  if (toggleBtn) {
+    toggleBtn.textContent = supervisorState.enabled ? 'Stop' : 'Start';
+    toggleBtn.className = supervisorState.enabled ? 'sv-btn sv-btn-sm sv-btn-danger' : 'sv-btn sv-btn-sm sv-btn-success';
+  }
+
+  const statusEl = document.getElementById('supervisor-status');
+  if (statusEl) {
+    statusEl.textContent = supervisorState.enabled ? 'ON' : 'OFF';
+    statusEl.className = 'sv-status ' + (supervisorState.enabled ? 'running' : 'stopped');
+  }
+}
+
+async function toggleAutopilot() {
+  try {
+    const response = await fetch('/api/supervisor/toggle', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ enabled: !supervisorState.enabled })
+    });
+    const result = await response.json();
+    if (result.success) {
+      supervisorState.enabled = result.enabled;
+      updateSupervisorUI();
+    }
+  } catch (e) {
+    console.error('Failed to toggle supervisor:', e);
+  }
+}
+
+async function setWorkerRole(workerId, role) {
+  const oldRole = supervisorState.workerAssignments[workerId] || 'none';
+  try {
+    const response = await fetch('/api/supervisor/worker-role', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ workerId, role })
+    });
+    const result = await response.json();
+    if (result.success) {
+      supervisorState.workerAssignments[workerId] = role;
+      // Log the role change
+      const roleName = role || 'none';
+      addWorkerLogEntry(workerId, `Role changed: ${oldRole} → ${roleName}`, null, 'system');
+    }
+  } catch (e) {
+    console.error('Failed to set worker role:', e);
+    addWorkerLogEntry(workerId, `Failed to set role: ${e.message}`, null, 'error');
+  }
+}
+
+async function queueFromNew() {
+  const count = parseInt(document.getElementById('queue-new-count').value) || 5;
+  try {
+    const response = await fetch('/api/supervisor/queue-new', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ count })
+    });
+    const result = await response.json();
+    if (result.success) {
+      alert(result.message);
+      refreshSourceCounts();
+    } else {
+      alert('Error: ' + (result.error || 'Unknown error'));
+    }
+  } catch (e) {
+    alert('Failed to queue sources: ' + e.message);
+  }
+}
+
+async function queueForNavigation() {
+  const count = parseInt(document.getElementById('queue-nav-count').value) || 5;
+  try {
+    const response = await fetch('/api/supervisor/queue-navigation', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ count })
+    });
+    const result = await response.json();
+    if (result.success) {
+      alert(result.message);
+      refreshSourceCounts();
+    } else {
+      alert('Error: ' + (result.error || 'Unknown error'));
+    }
+  } catch (e) {
+    alert('Failed to queue sources: ' + e.message);
+  }
+}
+
+async function queueForLearning() {
+  const count = parseInt(document.getElementById('queue-learning-count').value) || 5;
+  try {
+    const response = await fetch('/api/supervisor/queue-for-stage', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fromStatus: 'navigated', toStatus: 'queued_learning', count })
+    });
+    const result = await response.json();
+    if (result.success) {
+      alert(result.message);
+      refreshSourceCounts();
+    } else {
+      alert('Error: ' + (result.error || 'Unknown error'));
+    }
+  } catch (e) {
+    alert('Failed to queue sources: ' + e.message);
+  }
+}
+
+async function queueForExtraction() {
+  const count = parseInt(document.getElementById('queue-extraction-count').value) || 5;
+  try {
+    const response = await fetch('/api/supervisor/queue-for-stage', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fromStatus: 'learned', toStatus: 'queued_extraction', count })
+    });
+    const result = await response.json();
+    if (result.success) {
+      alert(result.message);
+      refreshSourceCounts();
+    } else {
+      alert('Error: ' + (result.error || 'Unknown error'));
+    }
+  } catch (e) {
+    alert('Failed to queue sources: ' + e.message);
+  }
+}
+
+async function queueForDeploy() {
+  const count = parseInt(document.getElementById('queue-deploy-count').value) || 5;
+  try {
+    const response = await fetch('/api/supervisor/queue-for-stage', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fromStatus: 'extracted', toStatus: 'deployed', count })
+    });
+    const result = await response.json();
+    if (result.success) {
+      alert(result.message);
+      refreshSourceCounts();
+    } else {
+      alert('Error: ' + (result.error || 'Unknown error'));
+    }
+  } catch (e) {
+    alert('Failed to queue sources: ' + e.message);
+  }
+}
+
+async function refreshSourceCounts() {
+  try {
+    const response = await fetch('/api/supervisor/source-counts');
+    const data = await response.json();
+    const counts = data.counts || data;
+
+    // New → Validation
+    const newDisplay = document.getElementById('new-count-display');
+    if (newDisplay) {
+      newDisplay.textContent = `${counts.new || 0} available`;
+    }
+
+    // Validated → Navigation
+    const validatedDisplay = document.getElementById('validated-count-display');
+    if (validatedDisplay) {
+      validatedDisplay.textContent = `${counts.validated || 0} ready`;
+    }
+
+    // Navigated → Learning
+    const navigatedDisplay = document.getElementById('navigated-count-display');
+    if (navigatedDisplay) {
+      navigatedDisplay.textContent = `${counts.navigated || 0} ready`;
+    }
+
+    // Learned → Extraction
+    const learnedDisplay = document.getElementById('learned-count-display');
+    if (learnedDisplay) {
+      learnedDisplay.textContent = `${counts.learned || 0} ready`;
+    }
+
+    // Extracted → Deployed
+    const extractedDisplay = document.getElementById('extracted-count-display');
+    if (extractedDisplay) {
+      extractedDisplay.textContent = `${counts.extracted || 0} ready`;
+    }
+  } catch (e) {
+    console.error('Failed to get source counts:', e);
+  }
+}
+
+// Pause a worker
+async function pauseWorker(workerId) {
+  try {
+    const response = await fetch(`/api/workers/${workerId}/pause`, { method: 'POST' });
+    const result = await response.json();
+    if (result.success) {
+      addWorkerLogEntry(workerId, 'Pause command sent', null, 'system');
+    } else {
+      addWorkerLogEntry(workerId, `Failed to pause: ${result.error || 'Unknown error'}`, null, 'error');
+    }
+  } catch (e) {
+    console.error('Failed to pause worker:', e);
+    addWorkerLogEntry(workerId, `Failed to pause: ${e.message}`, null, 'error');
+  }
+}
+
+// Resume a worker
+async function resumeWorker(workerId) {
+  try {
+    const response = await fetch(`/api/workers/${workerId}/resume`, { method: 'POST' });
+    const result = await response.json();
+    if (result.success) {
+      addWorkerLogEntry(workerId, 'Resume command sent', null, 'system');
+    } else {
+      addWorkerLogEntry(workerId, `Failed to resume: ${result.error || 'Unknown error'}`, null, 'error');
+    }
+  } catch (e) {
+    console.error('Failed to resume worker:', e);
+    addWorkerLogEntry(workerId, `Failed to resume: ${e.message}`, null, 'error');
+  }
+}
+
+// Toggle watch mode for a worker
+async function toggleWatch(workerId) {
+  try {
+    const response = await fetch(`/api/workers/${workerId}/watch`, { method: 'POST' });
+    if (!response.ok) throw new Error('Failed');
+    addWorkerLogEntry(workerId, 'Watch mode toggled', null, 'system');
+  } catch (e) {
+    console.error('Failed to toggle watch:', e);
+    addWorkerLogEntry(workerId, `Failed to toggle watch: ${e.message}`, null, 'error');
+  }
+}
+
+// Reboot or Start a worker based on current state
+async function rebootOrStartWorker(workerId) {
+  const stateEl = document.getElementById(`${workerId}-state`);
+  const isOffline = !stateEl || stateEl.textContent === 'OFFLINE';
+
+  if (isOffline) {
+    // Worker is offline - start it
+    await startWorker(workerId);
+  } else {
+    // Worker is online - reboot it
+    if (!confirm(`Reboot ${workerId}? This will stop and restart the worker.`)) return;
+    await rebootWorker(workerId);
+  }
+}
+
+// Reboot a worker (stop and restart)
+async function rebootWorker(workerId) {
+  // Immediately show REBOOTING state
+  const stateEl = document.getElementById(`${workerId}-state`);
+  if (stateEl) {
+    stateEl.textContent = 'REBOOTING';
+    stateEl.className = 'sv-worker-state sv-state-rebooting';
+  }
+  addWorkerLogEntry(workerId, 'Rebooting...', null, 'system');
+
+  try {
+    const response = await fetch(`/api/workers/${workerId}/reboot`, { method: 'POST' });
+    const result = await response.json();
+    if (!result.success) {
+      addWorkerLogEntry(workerId, `Failed to reboot: ${result.error || 'Unknown error'}`, null, 'error');
+      // Revert to offline state
+      if (stateEl) {
+        stateEl.textContent = 'OFFLINE';
+        stateEl.className = 'sv-worker-state sv-state-offline';
+      }
+    }
+  } catch (e) {
+    console.error('Failed to reboot worker:', e);
+    addWorkerLogEntry(workerId, `Failed to reboot: ${e.message}`, null, 'error');
+    // Revert to offline state
+    if (stateEl) {
+      stateEl.textContent = 'OFFLINE';
+      stateEl.className = 'sv-worker-state sv-state-offline';
+    }
+  }
+}
+
+// Start a worker that's offline
+async function startWorker(workerId) {
+  // Immediately show STARTING state
+  const stateEl = document.getElementById(`${workerId}-state`);
+  if (stateEl) {
+    stateEl.textContent = 'STARTING';
+    stateEl.className = 'sv-worker-state sv-state-starting';
+  }
+  addWorkerLogEntry(workerId, 'Starting worker process...', null, 'system');
+
+  try {
+    const response = await fetch(`/api/workers/${workerId}/start`, { method: 'POST' });
+    const result = await response.json();
+    if (!result.success) {
+      addWorkerLogEntry(workerId, `Failed to start: ${result.error || 'Unknown error'}`, null, 'error');
+      // Revert to offline state
+      if (stateEl) {
+        stateEl.textContent = 'OFFLINE';
+        stateEl.className = 'sv-worker-state sv-state-offline';
+      }
+    }
+  } catch (e) {
+    console.error('Failed to start worker:', e);
+    addWorkerLogEntry(workerId, `Failed to start: ${e.message}`, null, 'error');
+    // Revert to offline state
+    if (stateEl) {
+      stateEl.textContent = 'OFFLINE';
+      stateEl.className = 'sv-worker-state sv-state-offline';
+    }
+  }
+}
+
+// Track previous worker states to detect transitions
+const workerPreviousStates = {};
+
+// Update worker cards - updates existing permanent cards, preserving logs
+function renderWorkerCards(workers) {
+  if (!workers) return;
+
+  // Build a map of connected workers
+  const connectedWorkers = {};
+  workers.forEach(w => { connectedWorkers[w.id] = w; });
+
+  // Known worker IDs (permanent cards)
+  const knownWorkers = ['worker-1', 'worker-2', 'worker-3'];
+
+  knownWorkers.forEach(workerId => {
+    const w = connectedWorkers[workerId];
+    const stateEl = document.getElementById(`${workerId}-state`);
+    const taskEl = document.getElementById(`${workerId}-task`);
+    const metaEl = document.getElementById(`${workerId}-meta`);
+    const roleEl = document.getElementById(`${workerId}-role`);
+    const watchBtn = document.getElementById(`${workerId}-watch`);
+
+    // Get previous state for comparison
+    const prev = workerPreviousStates[workerId] || { state: 'OFFLINE', task: null, role: null };
+
+    if (w) {
+      // Worker is online - update its state
+      const state = (w.status?.state || 'IDLE').toUpperCase();
+      const stateClass = state.toLowerCase();
+      const role = w.status?.supervisorRole || '';
+      const watching = w.status?.watching || false;
+      const lastUpdate = w.lastHeartbeat ? new Date(w.lastHeartbeat).toLocaleTimeString() : '--';
+      const currentTask = w.status?.currentTask;
+      const taskName = currentTask?.source_name || currentTask?.url || null;
+      const sourceId = currentTask?.source_id || null;
+
+      // ===== DETECT AND LOG STATE TRANSITIONS =====
+
+      // Worker came online
+      if (prev.state === 'OFFLINE' && state !== 'OFFLINE') {
+        addWorkerLogEntry(workerId, 'Worker connected', null, 'system');
+      }
+
+      // Role changed (via WebSocket update, not user action)
+      if (prev.role !== role && role && prev.role !== null) {
+        // Only log if not already logged by setWorkerRole
+        // This catches role changes from other sources
+      }
+
+      // Started working on a task (state changed to a work state with a task)
+      const workStates = ['VALIDATION', 'NAVIGATION', 'LEARNING', 'EXTRACTION'];
+      const isWorkState = workStates.includes(state);
+      const wasWorkState = workStates.includes(prev.state);
+
+      if (isWorkState && currentTask && (!prev.task || prev.task !== taskName)) {
+        // Started a new task
+        const stageName = state.toLowerCase();
+        addWorkerLogEntry(workerId, `Started ${stageName}: ${taskName || sourceId || 'unknown'}`, null, 'task');
+      }
+
+      // Completed a task (was working, now IDLE with no task)
+      if (wasWorkState && prev.task && (state === 'IDLE' || !currentTask)) {
+        const stageName = prev.state.toLowerCase();
+        addWorkerLogEntry(workerId, `Completed ${stageName}: ${prev.task}`, null, 'task');
+      }
+
+      // State changed to ERROR
+      if (state === 'ERROR' && prev.state !== 'ERROR') {
+        addWorkerLogEntry(workerId, `Error occurred${w.status?.error ? ': ' + w.status.error : ''}`, null, 'error');
+      }
+
+      // State changed to PAUSED
+      if (state === 'PAUSED' && prev.state !== 'PAUSED' && prev.state !== 'OFFLINE') {
+        addWorkerLogEntry(workerId, 'Worker paused', null, 'status');
+      }
+
+      // State changed from PAUSED to active
+      if (prev.state === 'PAUSED' && state !== 'PAUSED') {
+        addWorkerLogEntry(workerId, `Worker resumed → ${state}`, null, 'status');
+      }
+
+      // Update stored previous state
+      workerPreviousStates[workerId] = { state, task: taskName, role };
+
+      // Update UI elements
+      if (stateEl) {
+        stateEl.textContent = state;
+        stateEl.className = `sv-worker-state sv-state-${stateClass}`;
+      }
+      if (taskEl) {
+        taskEl.textContent = currentTask ? (currentTask.source_name || currentTask.url || 'Working...') : '';
+      }
+      if (metaEl) {
+        metaEl.textContent = `Last update: ${lastUpdate}`;
+      }
+      if (roleEl && roleEl.value !== role) {
+        roleEl.value = role || '';
+      }
+      if (watchBtn) {
+        watchBtn.textContent = watching ? 'Stop' : 'Watch';
+        watchBtn.className = `sv-btn sv-btn-xs ${watching ? 'sv-btn-watch-active' : 'sv-btn-watch'}`;
+      }
+      // Update reboot/start button - show "Reboot" when online
+      const rebootBtn = document.getElementById(`${workerId}-reboot`);
+      if (rebootBtn) {
+        rebootBtn.textContent = 'Reboot';
+      }
+    } else {
+      // Worker is offline
+      if (prev.state !== 'OFFLINE') {
+        addWorkerLogEntry(workerId, 'Worker disconnected', null, 'system');
+      }
+
+      workerPreviousStates[workerId] = { state: 'OFFLINE', task: null, role: prev.role };
+
+      if (stateEl) {
+        stateEl.textContent = 'OFFLINE';
+        stateEl.className = 'sv-worker-state sv-state-offline';
+      }
+      if (taskEl) {
+        taskEl.textContent = '';
+      }
+      if (metaEl) {
+        metaEl.textContent = '--';
+      }
+      // Update reboot/start button - show "Start" when offline
+      const rebootBtn = document.getElementById(`${workerId}-reboot`);
+      if (rebootBtn) {
+        rebootBtn.textContent = 'Start';
+      }
+    }
+  });
+}
+
+// ============================================
+// Full Worker Logs (persisted across sessions)
+// ============================================
+const workerFullLogs = {
+  'worker-1': [],
+  'worker-2': [],
+  'worker-3': []
+};
+let currentLogsWorkerId = null;
+
+// Update worker log with new entry - also stores in full logs
+function addWorkerLogEntry(workerId, message, duration, type = 'info') {
+  const logEl = document.getElementById(`worker-log-${workerId}`);
+  const now = new Date();
+  const time = now.toLocaleTimeString();
+  const fullTime = now.toLocaleString();
+
+  // Store in full logs (with full timestamp and type)
+  if (workerFullLogs[workerId]) {
+    workerFullLogs[workerId].unshift({
+      time: fullTime,
+      timestamp: now.getTime(),
+      message,
+      duration,
+      type
+    });
+    // Keep last 500 entries per worker
+    if (workerFullLogs[workerId].length > 500) {
+      workerFullLogs[workerId] = workerFullLogs[workerId].slice(0, 500);
+    }
+  }
+
+  // Update the small log panel in the card
+  if (!logEl) return;
+
+  // Clear "no activity" message
+  const emptyEl = logEl.querySelector('.sv-log-empty');
+  if (emptyEl) emptyEl.remove();
+
+  const entry = document.createElement('div');
+  entry.className = 'sv-log-entry';
+  entry.innerHTML = `<span class="sv-log-time">${time}</span>${message}${duration ? ` (${duration})` : ''}`;
+
+  logEl.insertBefore(entry, logEl.firstChild);
+
+  // Keep only last 5 entries in the small panel
+  while (logEl.children.length > 5) {
+    logEl.removeChild(logEl.lastChild);
+  }
+
+  // If the logs modal is open for this worker, update it too
+  if (currentLogsWorkerId === workerId) {
+    updateLogsModalContent();
+  }
+}
+
+// Show the full logs modal for a worker
+function showWorkerLogs(workerId) {
+  currentLogsWorkerId = workerId;
+  const modal = document.getElementById('worker-logs-modal');
+  const title = document.getElementById('logs-modal-title');
+  const workerFilter = document.getElementById('logs-worker-filter');
+
+  title.textContent = workerId ? `${workerId} - Logs` : 'System Logs';
+
+  // Set worker filter to match clicked worker
+  if (workerId && workerFilter) {
+    workerFilter.value = workerId;
+  }
+
+  modal.style.display = 'flex';
+  refreshServerLogs();
+}
+
+// Debounce for search input
+let logSearchTimeout = null;
+function debounceLogSearch() {
+  if (logSearchTimeout) clearTimeout(logSearchTimeout);
+  logSearchTimeout = setTimeout(refreshServerLogs, 300);
+}
+
+// Fetch and display logs from server
+async function refreshServerLogs() {
+  const body = document.getElementById('logs-modal-body');
+  const countEl = document.getElementById('logs-count');
+
+  const worker = document.getElementById('logs-worker-filter')?.value || 'all';
+  const level = document.getElementById('logs-level-filter')?.value || 'all';
+  const search = document.getElementById('logs-search')?.value || '';
+  const limit = document.getElementById('logs-limit')?.value || 200;
+
+  body.innerHTML = '<div class="sv-logs-empty">Loading logs...</div>';
+
+  try {
+    const params = new URLSearchParams({ worker, level, search, limit });
+    const response = await fetch(`/api/logs?${params}`);
+    const data = await response.json();
+
+    if (!data.logs || data.logs.length === 0) {
+      body.innerHTML = '<div class="sv-logs-empty">No logs found matching filters</div>';
+      countEl.textContent = '0 logs';
+      return;
+    }
+
+    countEl.textContent = `${data.logs.length} logs`;
+
+    body.innerHTML = data.logs.map(log => {
+      const levelClass = `sv-full-log-level-${log.level.toLowerCase()}`;
+      const time = new Date(log.timestamp).toLocaleString();
+      const metaStr = log.meta && Object.keys(log.meta).length > 1
+        ? `<div class="sv-log-meta">${JSON.stringify(log.meta, null, 0)}</div>`
+        : '';
+
+      return `
+        <div class="sv-full-log-entry">
+          <span class="sv-full-log-time">${time}</span>
+          <span class="sv-full-log-level ${levelClass}">${log.level}</span>
+          <span class="sv-full-log-module">${log.module}</span>
+          <span class="sv-full-log-msg">${escapeHtml(log.message)}</span>
+          ${metaStr}
+        </div>
+      `;
+    }).join('');
+
+  } catch (error) {
+    body.innerHTML = `<div class="sv-logs-empty">Error loading logs: ${error.message}</div>`;
+    countEl.textContent = 'Error';
+  }
+}
+
+// Escape HTML for safe display
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+// Close the logs modal
+function closeLogsModal() {
+  document.getElementById('worker-logs-modal').style.display = 'none';
+  currentLogsWorkerId = null;
+}
+
+// Update the logs modal content (for browser-side logs - kept for compatibility)
+function updateLogsModalContent() {
+  // Now handled by refreshServerLogs()
+  refreshServerLogs();
+}
+
+// Clear logs for current worker - now just refreshes
+function clearWorkerLogs() {
+  refreshServerLogs();
+}
+
+// Close modal when clicking outside
+document.addEventListener('click', (e) => {
+  const modal = document.getElementById('worker-logs-modal');
+  if (e.target === modal) {
+    closeLogsModal();
+  }
+});
+
+// ============================================
+// Draggable Panel
+// ============================================
+let panelDragState = {
+  isDragging: false,
+  startX: 0,
+  startY: 0,
+  startLeft: 0,
+  startTop: 0
+};
+
+document.addEventListener('mousedown', (e) => {
+  const header = e.target.closest('.sv-header');
+  if (!header) return;
+
+  // Don't drag if clicking on a button
+  if (e.target.tagName === 'BUTTON') return;
+
+  const panel = document.getElementById('supervisor-panel');
+  if (!panel || panel.style.display === 'none') return;
+
+  panelDragState.isDragging = true;
+  header.classList.add('dragging');
+
+  const rect = panel.getBoundingClientRect();
+  panelDragState.startX = e.clientX;
+  panelDragState.startY = e.clientY;
+  panelDragState.startLeft = rect.left;
+  panelDragState.startTop = rect.top;
+
+  // Switch to fixed positioning based on current position
+  panel.style.position = 'fixed';
+  panel.style.left = rect.left + 'px';
+  panel.style.top = rect.top + 'px';
+  panel.style.right = 'auto';
+
+  e.preventDefault();
+  e.stopPropagation();
+  return false;
+});
+
+document.addEventListener('mousemove', (e) => {
+  if (!panelDragState.isDragging) return;
+
+  const panel = document.getElementById('supervisor-panel');
+  if (!panel) return;
+
+  const dx = e.clientX - panelDragState.startX;
+  const dy = e.clientY - panelDragState.startY;
+
+  let newLeft = panelDragState.startLeft + dx;
+  let newTop = panelDragState.startTop + dy;
+
+  // Keep panel within viewport bounds
+  const panelRect = panel.getBoundingClientRect();
+  newLeft = Math.max(0, Math.min(newLeft, window.innerWidth - panelRect.width));
+  newTop = Math.max(0, Math.min(newTop, window.innerHeight - 100));
+
+  panel.style.left = newLeft + 'px';
+  panel.style.top = newTop + 'px';
+
+  e.preventDefault();
+});
+
+document.addEventListener('mouseup', () => {
+  if (panelDragState.isDragging) {
+    panelDragState.isDragging = false;
+    const header = document.querySelector('.sv-header');
+    if (header) header.classList.remove('dragging');
+  }
+});
+
+// ============================================
+// WebSocket Event Listeners for Worker Updates
+// ============================================
+(function setupWorkerWebSocketListeners() {
+  // Wait for adminWS to be available
+  const checkWS = setInterval(() => {
+    if (typeof adminWS !== 'undefined') {
+      clearInterval(checkWS);
+      console.log('[Supervisor] WebSocket listeners attached');
+
+      // When a worker connects, update the UI
+      adminWS.on('worker_connected', (data) => {
+        console.log('[Supervisor] Worker connected event:', data.workerId);
+        addWorkerLogEntry(data.workerId, 'Worker connected', null, 'system');
+        // Request full worker list to update UI
+        adminWS.send({ type: 'get_workers' });
+      });
+
+      // When workers list is received, render them
+      adminWS.on('workers_list', (data) => {
+        console.log('[Supervisor] workers_list received:', data.workers?.length, 'workers');
+        if (typeof renderWorkerCards === 'function') {
+          renderWorkerCards(data.workers);
+        } else {
+          console.error('[Supervisor] renderWorkerCards not defined!');
+        }
+      });
+
+      // When a worker status changes
+      adminWS.on('worker_status', (data) => {
+        console.log('[Supervisor] worker_status event:', data.workerId, data.status?.state);
+        adminWS.send({ type: 'get_workers' });
+      });
+
+      // When a worker state changes
+      adminWS.on('worker_state_change', (data) => {
+        console.log('[Supervisor] worker_state_change event:', data.workerId);
+        adminWS.send({ type: 'get_workers' });
+      });
+
+      // Request initial worker list
+      adminWS.on('connected', () => {
+        console.log('[Supervisor] WebSocket connected, requesting workers');
+        adminWS.send({ type: 'get_workers' });
+      });
+
+      // If already connected, request workers now
+      if (adminWS.connected) {
+        console.log('[Supervisor] Already connected, requesting workers');
+        adminWS.send({ type: 'get_workers' });
+      }
+    }
+  }, 100);
+})();
+</script>

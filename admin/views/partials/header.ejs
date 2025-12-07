@@ -50,6 +50,7 @@
                  oninput="if(typeof filterSources === 'function') filterSources(this.value)"
                  value="<%= typeof searchQuery !== 'undefined' ? searchQuery : '' %>">
         </form>
+        <button class="action-btn supervisor-btn" onclick="toggleSupervisor()">🤖 Supervisor</button>
         <button class="action-btn" onclick="showImportModal()">📥 Import URLs</button>
       <% } else if (currentPage === 'queue') { %>
         <button class="action-btn supervisor-btn" onclick="toggleSupervisor()">🤖 Supervisor</button>

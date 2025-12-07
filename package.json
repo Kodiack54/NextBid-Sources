@@ -2,14 +2,11 @@
   "name": "nextbid-sources",
   "version": "1.0.0",
   "description": "AI-driven source finder and authenticator for NextBid - discovers, learns, and promotes new procurement portals",
-  "main": "index.js",
+  "main": "admin/server.js",
   "scripts": {
-    "start": "node index.js",
+    "start": "node admin/server.js",
     "admin": "node admin/server.js",
-    "worker": "node worker/index.js",
-    "explorer": "node discovery/explorer.js",
-    "hunter": "node discovery/leadHunter.js",
-    "test-url": "node scripts/test-url.js"
+    "worker": "node worker/index.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.24.0",

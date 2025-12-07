@@ -63,83 +63,6 @@
       font-size: 0.8rem;
     }
 
-    /* Workers Grid */
-    .workers-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-      gap: 1rem;
-    }
-    .worker-card {
-      background: #0f1628;
-      border-radius: 8px;
-      border: 1px solid #374151;
-      overflow: hidden;
-    }
-    .worker-header {
-      padding: 1rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid #374151;
-    }
-    .worker-name { font-weight: 600; color: #e4e4e7; }
-    .worker-state {
-      padding: 0.25rem 0.5rem;
-      border-radius: 4px;
-      font-size: 0.75rem;
-      font-weight: 600;
-      text-transform: uppercase;
-    }
-    .state-idle { background: #374151; color: #9ca3af; }
-    .state-exploring, .state-navigating { background: rgba(59, 130, 246, 0.2); color: #3b82f6; }
-    .state-learning, .state-extracting, .state-validating { background: rgba(245, 158, 11, 0.2); color: #f59e0b; }
-    .state-complete { background: rgba(16, 185, 129, 0.2); color: #10b981; }
-    .state-stuck, .state-error { background: rgba(239, 68, 68, 0.2); color: #ef4444; }
-    .state-paused { background: rgba(107, 114, 128, 0.2); color: #6b7280; }
-    .worker-body { padding: 1rem; }
-    .worker-task { font-size: 0.9rem; color: #9ca3af; margin-bottom: 0.5rem; word-break: break-all; }
-    .worker-meta { font-size: 0.8rem; color: #6b7280; }
-    .worker-actions {
-      padding: 0.75rem 1rem;
-      border-top: 1px solid #374151;
-      display: flex;
-      gap: 0.5rem;
-    }
-
-    /* Empty State */
-    .empty-state {
-      text-align: center;
-      padding: 3rem;
-      color: #9ca3af;
-    }
-    .empty-state code {
-      background: #0f1628;
-      padding: 0.25rem 0.5rem;
-      border-radius: 4px;
-      font-size: 0.85rem;
-    }
-
-    /* Buttons */
-    .btn {
-      padding: 0.5rem 1rem;
-      border-radius: 4px;
-      border: 1px solid #374151;
-      background: #16213e;
-      color: #e4e4e7;
-      cursor: pointer;
-      font-size: 0.85rem;
-      transition: all 0.2s;
-    }
-    .btn:hover { background: #1a1a2e; border-color: #6b7280; }
-    .btn-primary { background: #dc2626; border-color: #dc2626; color: white; }
-    .btn-primary:hover { background: #b91c1c; }
-    .btn-sm { padding: 0.25rem 0.5rem; font-size: 0.8rem; }
-    .btn-watch { background: #6366f1; color: white; }
-    .btn-watch:hover { background: #4f46e5; }
-    .btn-watch.watching { background: #ef4444; }
-    .btn-watch.watching:hover { background: #dc2626; }
-    .watching-indicator { margin-left: 0.5rem; font-size: 1.1em; }
-
     /* Quick Add */
     .quick-add-form { display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap; }
     .form-group { flex: 1; min-width: 200px; }
@@ -157,20 +80,32 @@
     .hint { font-size: 0.8rem; color: #6b7280; margin-top: 0.5rem; }
     .hint code { background: #0f1628; padding: 0.15rem 0.3rem; border-radius: 3px; }
 
-    /* Activity Log */
-    .activity-log { max-height: 300px; overflow-y: auto; }
-    .activity-item {
-      padding: 0.5rem 0;
-      border-bottom: 1px solid #374151;
-      font-size: 0.9rem;
-      display: flex;
-      gap: 1rem;
+    /* Buttons */
+    .btn {
+      padding: 0.5rem 1rem;
+      border-radius: 4px;
+      border: 1px solid #374151;
+      background: #16213e;
+      color: #e4e4e7;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: all 0.2s;
     }
-    .activity-time { color: #6b7280; min-width: 80px; }
-    .activity-message { color: #e4e4e7; }
-    .activity-success .activity-message { color: #10b981; }
-    .activity-warning .activity-message { color: #f59e0b; }
-    .activity-error .activity-message { color: #ef4444; }
+    .btn:hover { background: #1a1a2e; border-color: #6b7280; }
+    .btn-primary { background: #dc2626; border-color: #dc2626; color: white; }
+    .btn-primary:hover { background: #b91c1c; }
+
+    /* Embedded Supervisor Workers - make it inline instead of overlay */
+    .dashboard-workers {
+      margin-bottom: 1.5rem;
+    }
+    .dashboard-workers .sv-workers-section {
+      padding: 0 !important;
+      border-bottom: none !important;
+    }
+    .dashboard-workers .sv-section h4 {
+      display: none;
+    }
   </style>
 </head>
 <body>
@@ -209,48 +144,154 @@
       </div>
     </div>
 
-    <!-- Workers Section -->
+    <!-- Workers Section - Uses supervisor panel worker cards -->
     <div class="section">
       <div class="section-header">
-        <h2>Active Workers</h2>
+        <h2>Workers</h2>
         <span class="badge" id="worker-count"><%= kpis.workers.connected %> connected</span>
       </div>
-
-      <div class="workers-grid" id="workers-grid">
-        <% if (workers.length === 0) { %>
-          <div class="empty-state">
-            <p>No workers connected</p>
-            <p class="hint">Start a worker with: <code>npm run worker -- --id worker-1 --port 10098</code></p>
-          </div>
-        <% } else { %>
-          <% workers.forEach(worker => { %>
-            <div class="worker-card" data-worker-id="<%= worker.id %>">
-              <div class="worker-header">
-                <span class="worker-name"><%= worker.id %></span>
-                <span class="worker-state state-<%= (worker.status?.state || 'idle').toLowerCase() %>">
-                  <%= worker.status?.state || 'IDLE' %>
-                </span>
-              </div>
-              <div class="worker-body">
-                <% if (worker.status?.currentTask) { %>
-                  <div class="worker-task">
-                    <strong>Current:</strong> <%= worker.status.currentTask.source_name || worker.status.currentTask.url %>
-                  </div>
-                <% } %>
-                <div class="worker-meta">
-                  Last heartbeat: <span class="heartbeat-time" data-time="<%= worker.lastHeartbeat %>"></span>
-                </div>
-              </div>
-              <div class="worker-actions">
-                <button class="btn btn-sm" onclick="pauseWorker('<%= worker.id %>')">Pause</button>
-                <button class="btn btn-sm" onclick="resumeWorker('<%= worker.id %>')">Resume</button>
-                <button class="btn btn-sm btn-watch" onclick="toggleWatch('<%= worker.id %>')" data-watching="<%= worker.status?.watching || false %>">
-                  <%= worker.status?.watching ? 'Stop Watch' : 'Watch' %>
-                </button>
+      <div class="dashboard-workers">
+        <div class="sv-worker-cards" id="dashboard-worker-cards">
+          <div class="sv-worker-card" data-worker-id="worker-1">
+            <div class="sv-worker-header">
+              <span class="sv-worker-name">worker-1</span>
+              <span class="sv-worker-state sv-state-offline" id="worker-1-state">OFFLINE</span>
+            </div>
+            <div class="sv-worker-body">
+              <div class="sv-worker-task" id="worker-1-task"></div>
+              <div class="sv-worker-meta" id="worker-1-meta">--</div>
+              <div class="sv-worker-log" id="worker-log-worker-1">
+                <div class="sv-log-empty">No recent activity</div>
               </div>
             </div>
-          <% }) %>
-        <% } %>
+            <div class="sv-worker-controls">
+              <select class="sv-role-select" id="worker-1-role" onchange="setWorkerRole('worker-1', this.value)">
+                <option value="">-- Role --</option>
+                <option value="validation">Validation</option>
+                <option value="navigation">Navigation</option>
+                <option value="learning">Learning</option>
+                <option value="extraction">Extraction</option>
+                <option value="manual">Manual</option>
+              </select>
+            </div>
+            <div class="sv-worker-actions">
+              <button class="sv-btn sv-btn-xs" onclick="pauseWorker('worker-1')">Pause</button>
+              <button class="sv-btn sv-btn-xs sv-btn-success" onclick="resumeWorker('worker-1')">Resume</button>
+              <button class="sv-btn sv-btn-xs sv-btn-watch" id="worker-1-watch" onclick="toggleWatch('worker-1')">Watch</button>
+              <button class="sv-btn sv-btn-xs sv-btn-logs" onclick="showWorkerLogs('worker-1')">Logs</button>
+              <button class="sv-btn sv-btn-xs sv-btn-danger" id="worker-1-reboot" onclick="rebootOrStartWorker('worker-1')">Start</button>
+            </div>
+          </div>
+          <div class="sv-worker-card" data-worker-id="worker-2">
+            <div class="sv-worker-header">
+              <span class="sv-worker-name">worker-2</span>
+              <span class="sv-worker-state sv-state-offline" id="worker-2-state">OFFLINE</span>
+            </div>
+            <div class="sv-worker-body">
+              <div class="sv-worker-task" id="worker-2-task"></div>
+              <div class="sv-worker-meta" id="worker-2-meta">--</div>
+              <div class="sv-worker-log" id="worker-log-worker-2">
+                <div class="sv-log-empty">No recent activity</div>
+              </div>
+            </div>
+            <div class="sv-worker-controls">
+              <select class="sv-role-select" id="worker-2-role" onchange="setWorkerRole('worker-2', this.value)">
+                <option value="">-- Role --</option>
+                <option value="validation">Validation</option>
+                <option value="navigation">Navigation</option>
+                <option value="learning">Learning</option>
+                <option value="extraction">Extraction</option>
+                <option value="manual">Manual</option>
+              </select>
+            </div>
+            <div class="sv-worker-actions">
+              <button class="sv-btn sv-btn-xs" onclick="pauseWorker('worker-2')">Pause</button>
+              <button class="sv-btn sv-btn-xs sv-btn-success" onclick="resumeWorker('worker-2')">Resume</button>
+              <button class="sv-btn sv-btn-xs sv-btn-watch" id="worker-2-watch" onclick="toggleWatch('worker-2')">Watch</button>
+              <button class="sv-btn sv-btn-xs sv-btn-logs" onclick="showWorkerLogs('worker-2')">Logs</button>
+              <button class="sv-btn sv-btn-xs sv-btn-danger" id="worker-2-reboot" onclick="rebootOrStartWorker('worker-2')">Start</button>
+            </div>
+          </div>
+          <div class="sv-worker-card" data-worker-id="worker-3">
+            <div class="sv-worker-header">
+              <span class="sv-worker-name">worker-3</span>
+              <span class="sv-worker-state sv-state-offline" id="worker-3-state">OFFLINE</span>
+            </div>
+            <div class="sv-worker-body">
+              <div class="sv-worker-task" id="worker-3-task"></div>
+              <div class="sv-worker-meta" id="worker-3-meta">--</div>
+              <div class="sv-worker-log" id="worker-log-worker-3">
+                <div class="sv-log-empty">No recent activity</div>
+              </div>
+            </div>
+            <div class="sv-worker-controls">
+              <select class="sv-role-select" id="worker-3-role" onchange="setWorkerRole('worker-3', this.value)">
+                <option value="">-- Role --</option>
+                <option value="validation">Validation</option>
+                <option value="navigation">Navigation</option>
+                <option value="learning">Learning</option>
+                <option value="extraction">Extraction</option>
+                <option value="manual">Manual</option>
+              </select>
+            </div>
+            <div class="sv-worker-actions">
+              <button class="sv-btn sv-btn-xs" onclick="pauseWorker('worker-3')">Pause</button>
+              <button class="sv-btn sv-btn-xs sv-btn-success" onclick="resumeWorker('worker-3')">Resume</button>
+              <button class="sv-btn sv-btn-xs sv-btn-watch" id="worker-3-watch" onclick="toggleWatch('worker-3')">Watch</button>
+              <button class="sv-btn sv-btn-xs sv-btn-logs" onclick="showWorkerLogs('worker-3')">Logs</button>
+              <button class="sv-btn sv-btn-xs sv-btn-danger" id="worker-3-reboot" onclick="rebootOrStartWorker('worker-3')">Start</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Queue Management Section -->
+    <div class="section">
+      <div class="section-header">
+        <h2>Queue Management</h2>
+      </div>
+      <div class="sv-queue-row">
+        <div class="sv-queue-item">
+          <span class="sv-queue-label">New &rarr; Validation</span>
+          <span id="new-count-display" class="sv-queue-count">0 available</span>
+          <div class="sv-queue-controls">
+            <input type="number" id="queue-new-count" min="1" max="50" value="5">
+            <button class="sv-btn sv-btn-sm" onclick="queueFromNew()">Queue</button>
+          </div>
+        </div>
+        <div class="sv-queue-item">
+          <span class="sv-queue-label">Validated &rarr; Navigation</span>
+          <span id="validated-count-display" class="sv-queue-count">0 ready</span>
+          <div class="sv-queue-controls">
+            <input type="number" id="queue-nav-count" min="1" max="50" value="5">
+            <button class="sv-btn sv-btn-sm" onclick="queueForNavigation()">Queue</button>
+          </div>
+        </div>
+        <div class="sv-queue-item">
+          <span class="sv-queue-label">Navigated &rarr; Learning</span>
+          <span id="navigated-count-display" class="sv-queue-count">0 ready</span>
+          <div class="sv-queue-controls">
+            <input type="number" id="queue-learning-count" min="1" max="50" value="5">
+            <button class="sv-btn sv-btn-sm" onclick="queueForLearning()">Queue</button>
+          </div>
+        </div>
+        <div class="sv-queue-item">
+          <span class="sv-queue-label">Learned &rarr; Extraction</span>
+          <span id="learned-count-display" class="sv-queue-count">0 ready</span>
+          <div class="sv-queue-controls">
+            <input type="number" id="queue-extraction-count" min="1" max="50" value="5">
+            <button class="sv-btn sv-btn-sm" onclick="queueForExtraction()">Queue</button>
+          </div>
+        </div>
+        <div class="sv-queue-item">
+          <span class="sv-queue-label">Extracted &rarr; Deployed</span>
+          <span id="extracted-count-display" class="sv-queue-count">0 ready</span>
+          <div class="sv-queue-controls">
+            <input type="number" id="queue-deploy-count" min="1" max="50" value="5">
+            <button class="sv-btn sv-btn-sm" onclick="queueForDeploy()">Queue</button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -272,22 +313,76 @@
       </form>
       <p class="hint">Use descriptive names: <code>City_of_San_Diego</code>, <code>Los_Angeles_County</code>, <code>State_of_California_DGS</code></p>
     </div>
-
-    <!-- Activity Log -->
-    <div class="section">
-      <div class="section-header">
-        <h2>Recent Activity</h2>
-      </div>
-      <div class="activity-log" id="activity-log">
-        <div class="activity-item">
-          <span class="activity-time">--:--</span>
-          <span class="activity-message">Waiting for activity...</span>
-        </div>
-      </div>
-    </div>
   </div>
 
+  <!-- Include supervisor panel for the logs modal and styles -->
+  <%- include('partials/supervisor-panel') %>
+
   <script src="/js/websocket.js"></script>
-  <script src="/js/dashboard.js"></script>
+  <script>
+    // Initialize WebSocket and refresh data
+    document.addEventListener('DOMContentLoaded', () => {
+      // Request workers list on load
+      if (typeof adminWs !== 'undefined') {
+        adminWs.onopen = () => {
+          adminWs.send(JSON.stringify({ type: 'get_workers' }));
+        };
+      }
+
+      // Refresh source counts
+      refreshSourceCounts();
+
+      // Setup periodic refresh
+      setInterval(() => {
+        if (typeof adminWs !== 'undefined' && adminWs.readyState === WebSocket.OPEN) {
+          adminWs.send(JSON.stringify({ type: 'get_workers' }));
+        }
+        refreshSourceCounts();
+      }, 5000);
+    });
+
+    // Handle WebSocket messages
+    function handleWsMessage(data) {
+      if (data.type === 'workers_list' && typeof renderWorkerCards === 'function') {
+        renderWorkerCards(data.workers);
+        // Update worker count badge
+        const badge = document.getElementById('worker-count');
+        if (badge) {
+          const connectedCount = data.workers ? data.workers.length : 0;
+          badge.textContent = `${connectedCount} connected`;
+        }
+      }
+      if (data.type === 'worker_status') {
+        if (typeof adminWs !== 'undefined' && adminWs.readyState === WebSocket.OPEN) {
+          adminWs.send(JSON.stringify({ type: 'get_workers' }));
+        }
+      }
+    }
+
+    // Quick add form
+    document.getElementById('quick-add-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const formData = new FormData(e.target);
+      const url = formData.get('url');
+      const sourceName = formData.get('source_name');
+
+      try {
+        const response = await fetch('/api/sources/add', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url, source_name: sourceName })
+        });
+        const result = await response.json();
+        if (result.success) {
+          alert('URL added to queue!');
+          e.target.reset();
+        } else {
+          alert('Error: ' + (result.error || 'Unknown error'));
+        }
+      } catch (err) {
+        alert('Failed to add URL: ' + err.message);
+      }
+    });
+  </script>
 </body>
 </html>

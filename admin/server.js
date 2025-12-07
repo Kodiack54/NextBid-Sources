@@ -11,6 +11,7 @@ require('dotenv').config();
 const express = require('express');
 const expressWs = require('express-ws');
 const path = require('path');
+const { spawn } = require('child_process');
 const { Logger } = require('../shared/logger');
 const { from } = require('../shared/nbs-db');  // Uses nextsource_ prefix
 const supervisor = require('../worker/supervisor');
@@ -34,6 +35,16 @@ app.set('views', path.join(__dirname, 'views'));
 // Track connected workers
 const workers = new Map();
 const adminClients = new Set();
+
+// Track spawned worker processes (for start/reboot functionality)
+const workerProcesses = new Map();
+
+// Worker configuration - maps worker ID to port
+const WORKER_PORTS = {
+  'worker-1': 10098,
+  'worker-2': 20098,
+  'worker-3': 30098
+};
 
 // Supervisor state
 const supervisorState = {
@@ -161,6 +172,18 @@ function handleWorkerMessage(workerId, message) {
   switch (message.type) {
     case 'register':
       logger.info('Worker registered', { workerId });
+      // Set initial status and broadcast to admins
+      worker.status = { state: 'IDLE', ...message.status };
+      broadcastToAdmins({
+        type: 'worker_connected',
+        workerId,
+        worker: {
+          id: workerId,
+          connectedAt: worker.connectedAt,
+          lastHeartbeat: worker.lastHeartbeat,
+          status: worker.status
+        }
+      });
       break;
 
     case 'heartbeat':
@@ -382,6 +405,116 @@ app.post('/api/workers/:workerId/watch', (req, res) => {
   } else {
     res.status(404).json({ error: 'Worker not connected', workerId });
   }
+});
+
+/**
+ * Helper function to spawn a worker process
+ */
+function spawnWorker(workerId) {
+  const port = WORKER_PORTS[workerId];
+  if (!port) {
+    logger.error('Unknown worker ID', { workerId });
+    return null;
+  }
+
+  // Kill existing process if any
+  const existingProcess = workerProcesses.get(workerId);
+  if (existingProcess) {
+    logger.info('Killing existing worker process', { workerId, pid: existingProcess.pid });
+    existingProcess.kill('SIGTERM');
+    workerProcesses.delete(workerId);
+  }
+
+  // Spawn new worker process
+  const workerPath = path.join(__dirname, '..', 'worker', 'index.js');
+  const workerProcess = spawn('node', [workerPath, '--id', workerId, '--port', port.toString()], {
+    cwd: path.join(__dirname, '..'),
+    stdio: ['ignore', 'pipe', 'pipe'],
+    detached: false
+  });
+
+  logger.info('Spawned worker process', { workerId, port, pid: workerProcess.pid });
+
+  // Track the process
+  workerProcesses.set(workerId, workerProcess);
+
+  // Log stdout
+  workerProcess.stdout.on('data', (data) => {
+    logger.debug(`Worker ${workerId} stdout: ${data.toString().trim()}`);
+  });
+
+  // Log stderr
+  workerProcess.stderr.on('data', (data) => {
+    logger.warn(`Worker ${workerId} stderr: ${data.toString().trim()}`);
+  });
+
+  // Handle process exit
+  workerProcess.on('exit', (code, signal) => {
+    logger.info('Worker process exited', { workerId, code, signal });
+    workerProcesses.delete(workerId);
+  });
+
+  workerProcess.on('error', (error) => {
+    logger.error('Worker process error', { workerId, error: error.message });
+    workerProcesses.delete(workerId);
+  });
+
+  return workerProcess;
+}
+
+/**
+ * Start a worker (spawn new process if not running)
+ */
+app.post('/api/workers/:workerId/start', (req, res) => {
+  const { workerId } = req.params;
+
+  // Check if worker is already connected
+  if (workers.has(workerId)) {
+    return res.json({ success: true, workerId, action: 'start', message: 'Worker already connected' });
+  }
+
+  // Check if it's a valid worker ID
+  if (!WORKER_PORTS[workerId]) {
+    return res.status(400).json({ error: `Unknown worker ID: ${workerId}. Valid: ${Object.keys(WORKER_PORTS).join(', ')}` });
+  }
+
+  // Spawn the worker
+  const process = spawnWorker(workerId);
+  if (process) {
+    logger.info('Worker start initiated', { workerId, pid: process.pid });
+    res.json({ success: true, workerId, action: 'start', pid: process.pid });
+  } else {
+    res.status(500).json({ error: 'Failed to spawn worker process' });
+  }
+});
+
+/**
+ * Reboot a worker (stop if connected, then spawn new process)
+ */
+app.post('/api/workers/:workerId/reboot', (req, res) => {
+  const { workerId } = req.params;
+
+  // Check if it's a valid worker ID
+  if (!WORKER_PORTS[workerId]) {
+    return res.status(400).json({ error: `Unknown worker ID: ${workerId}. Valid: ${Object.keys(WORKER_PORTS).join(', ')}` });
+  }
+
+  // If worker is connected, send stop command first
+  const worker = workers.get(workerId);
+  if (worker && worker.ws.readyState === 1) {
+    logger.info('Sending stop to connected worker before reboot', { workerId });
+    worker.ws.send(JSON.stringify({ type: 'stop' }));
+  }
+
+  // Give a brief delay for graceful shutdown, then spawn
+  setTimeout(() => {
+    const process = spawnWorker(workerId);
+    if (process) {
+      logger.info('Worker reboot initiated', { workerId, pid: process.pid });
+    }
+  }, 1000);
+
+  res.json({ success: true, workerId, action: 'reboot', message: 'Worker reboot initiated' });
 });
 
 /**
@@ -748,15 +881,53 @@ app.post('/sources/:sourceId/status', async (req, res) => {
 });
 
 /**
- * Rework a source - clear errors and send back to queue
+ * Rework a source - clear errors and send back to the stage where it failed
+ * Maps error statuses back to their queue status:
+ *   - validation errors (identity_mismatch, unreachable, etc.) -> queued
+ *   - navigation errors (no_listing_found, etc.) -> queued_navigation
+ *   - learning errors -> queued_learning
+ *   - extraction errors -> queued_extraction
  */
 app.post('/sources/:sourceId/rework', async (req, res) => {
   try {
     const { sourceId } = req.params;
 
+    // First get the current source to determine which stage it failed at
+    const { data: source, error: fetchError } = await from('nextsource_candidate_sources')
+      .select('status')
+      .eq('id', sourceId)
+      .single();
+
+    if (fetchError) throw fetchError;
+
+    // Map failed status back to the appropriate queue status based on error type
+    const currentStatus = source?.status || '';
+    let targetStatus = 'queued'; // default to validation
+
+    // Validation failures -> back to validation
+    const validationFailures = ['identity_mismatch', 'unreachable', 'auth_required', 'captcha_blocked', 'error'];
+    // Navigation failures -> back to navigation
+    const navigationFailures = ['no_listing_found'];
+    // Already validated -> navigation
+    const validatedStatuses = ['validated'];
+    // Already navigated -> learning
+    const navigatedStatuses = ['navigated'];
+    // Already learned -> extraction
+    const learnedStatuses = ['learned'];
+
+    if (validationFailures.includes(currentStatus)) {
+      targetStatus = 'queued';
+    } else if (navigationFailures.includes(currentStatus) || validatedStatuses.includes(currentStatus)) {
+      targetStatus = 'queued_navigation';
+    } else if (navigatedStatuses.includes(currentStatus)) {
+      targetStatus = 'queued_learning';
+    } else if (learnedStatuses.includes(currentStatus)) {
+      targetStatus = 'queued_extraction';
+    }
+
     const { error } = await from('nextsource_candidate_sources')
       .update({
-        status: 'queued',
+        status: targetStatus,
         worker_id: null,
         error_message: null,
         updated_at: new Date().toISOString()
@@ -765,8 +936,8 @@ app.post('/sources/:sourceId/rework', async (req, res) => {
 
     if (error) throw error;
 
-    logger.info('Source sent back to queue', { sourceId });
-    res.json({ success: true, message: 'Source sent back to queue for rework' });
+    logger.info('Source sent back to queue', { sourceId, fromStatus: currentStatus, toStatus: targetStatus });
+    res.json({ success: true, message: `Source sent to ${targetStatus} queue`, targetStatus });
   } catch (error) {
     logger.error('Rework source error', { error: error.message });
     res.status(500).json({ error: error.message });
@@ -1230,6 +1401,41 @@ app.post('/api/supervisor/queue-new', async (req, res) => {
 });
 
 /**
+ * Queue sources for a specific stage transition
+ * Moves sources from one status to another
+ * Examples: validated -> queued_navigation, navigated -> queued_learning
+ */
+app.post('/api/supervisor/queue-for-stage', async (req, res) => {
+  const { fromStatus, toStatus, count } = req.body;
+
+  if (!fromStatus || !toStatus) {
+    return res.status(400).json({ error: 'fromStatus and toStatus required' });
+  }
+
+  const result = await supervisor.queueSourcesForStage(fromStatus, toStatus, count || 5);
+
+  if (result.success) {
+    res.json(result);
+  } else {
+    res.status(500).json({ error: result.error });
+  }
+});
+
+/**
+ * Queue validated sources for navigation (convenience endpoint)
+ */
+app.post('/api/supervisor/queue-navigation', async (req, res) => {
+  const { count } = req.body;
+  const result = await supervisor.queueSourcesForStage('validated', 'queued_navigation', count || 5);
+
+  if (result.success) {
+    res.json(result);
+  } else {
+    res.status(500).json({ error: result.error });
+  }
+});
+
+/**
  * Get count of sources by status (for supervisor display)
  * Uses the supervisor module
  */
@@ -1239,6 +1445,90 @@ app.get('/api/supervisor/source-counts', async (req, res) => {
     res.json(result.counts);
   } else {
     res.status(500).json({ error: result.error });
+  }
+});
+
+/**
+ * Get worker logs from log files
+ * Supports filtering by worker, level, and search term
+ */
+app.get('/api/logs', async (req, res) => {
+  try {
+    const { worker, level, search, limit = 200 } = req.query;
+    const logsDir = path.join(__dirname, '..', 'logs');
+
+    // Get today's log file
+    const today = new Date().toISOString().split('T')[0];
+    const logFile = path.join(logsDir, `${today}.log`);
+
+    if (!fs.existsSync(logFile)) {
+      return res.json({ logs: [], message: 'No logs for today' });
+    }
+
+    // Read log file
+    const content = fs.readFileSync(logFile, 'utf8');
+    const lines = content.split('\n').filter(line => line.trim());
+
+    // Parse and filter logs
+    let logs = lines.map(line => {
+      const match = line.match(/^\[([^\]]+)\] \[([^\]]+)\] (.+?)( \| (.+))?$/);
+      if (!match) return null;
+
+      const [, timestamp, logLevel, message, , metaStr] = match;
+      let meta = {};
+      try {
+        if (metaStr) meta = JSON.parse(metaStr);
+      } catch (e) {}
+
+      return {
+        timestamp,
+        level: logLevel,
+        message,
+        module: meta.module || 'Unknown',
+        workerId: meta.workerId || meta.module?.match(/Worker:(\S+)/)?.[1] || null,
+        meta
+      };
+    }).filter(Boolean);
+
+    // Apply filters
+    if (worker && worker !== 'all') {
+      logs = logs.filter(l => l.workerId === worker || l.module?.includes(worker));
+    }
+    if (level && level !== 'all') {
+      logs = logs.filter(l => l.level === level.toUpperCase());
+    }
+    if (search) {
+      const searchLower = search.toLowerCase();
+      logs = logs.filter(l =>
+        l.message.toLowerCase().includes(searchLower) ||
+        JSON.stringify(l.meta).toLowerCase().includes(searchLower)
+      );
+    }
+
+    // Return most recent logs first, limited
+    logs = logs.reverse().slice(0, parseInt(limit));
+
+    res.json({ logs, total: logs.length });
+  } catch (error) {
+    logger.error('Failed to read logs', { error: error.message });
+    res.status(500).json({ error: error.message });
+  }
+});
+
+/**
+ * Get available log files (dates)
+ */
+app.get('/api/logs/dates', (req, res) => {
+  try {
+    const logsDir = path.join(__dirname, '..', 'logs');
+    const files = fs.readdirSync(logsDir)
+      .filter(f => f.match(/^\d{4}-\d{2}-\d{2}\.log$/))
+      .map(f => f.replace('.log', ''))
+      .sort()
+      .reverse();
+    res.json({ dates: files });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
   }
 });
 
@@ -1373,10 +1663,11 @@ app.get('/sources', async (req, res) => {
         return st !== 'merged' && !failureStatuses.includes(st);
       });
     } else if (status === 'archived') {
-      // Archived = merged sources
-      filteredSources = filteredSources.filter(s =>
-        (s.status || '').toLowerCase() === 'merged'
-      );
+      // Archived = merged sources AND archived (competitors, etc.)
+      filteredSources = filteredSources.filter(s => {
+        const st = (s.status || '').toLowerCase();
+        return st === 'merged' || st === 'archived';
+      });
     } else if (status === 'failed') {
       // Failed = any failure status
       filteredSources = filteredSources.filter(s =>
@@ -1411,11 +1702,12 @@ app.get('/sources', async (req, res) => {
       navigated: sourcesInCategory.filter(s => s.status === 'navigated').length,
       learned: sourcesInCategory.filter(s => s.status === 'learned').length,
       extracted: sourcesInCategory.filter(s => s.status === 'extracted').length,
+      in_testing: sourcesInCategory.filter(s => s.status === 'in_testing').length,
       deployed: sourcesInCategory.filter(s => s.status === 'deployed').length,
       // Failed = all failure statuses combined
       failed: sourcesInCategory.filter(s => failureStatuses.includes((s.status || '').toLowerCase())).length,
-      // Archive
-      archived: sourcesInCategory.filter(s => s.status === 'merged').length
+      // Archive (merged + archived)
+      archived: sourcesInCategory.filter(s => s.status === 'merged' || s.status === 'archived').length
     };
 
     // Category counts

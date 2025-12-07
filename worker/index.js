@@ -116,15 +116,13 @@ function getStageForStatus(status) {
   switch (status) {
     case 'queued':
       return { stage: validationStage, name: 'validation' };
-    case 'validated':
+    case 'queued_navigation':
       return { stage: navigationStage, name: 'navigation' };
     // Future stages:
-    // case 'navigated':
+    // case 'queued_learning':
     //   return { stage: learningStage, name: 'learning' };
-    // case 'learned':
+    // case 'queued_extraction':
     //   return { stage: extractionStage, name: 'extraction' };
-    // case 'extracted':
-    //   return { stage: testingStage, name: 'testing' };
     default:
       return null;
   }
@@ -141,26 +139,27 @@ async function fetchNextSource() {
     return null;
   }
 
-  // Map supervisor role to source status
+  // Map supervisor role to source status (queued_* statuses from supervisor)
   const roleToStatus = {
     validation: 'queued',
-    navigation: 'validated',
-    learning: 'navigated',
-    extraction: 'learned'
+    navigation: 'queued_navigation',
+    learning: 'queued_learning',
+    extraction: 'queued_extraction'
   };
 
   // All processable statuses in priority order (earlier stages first)
-  const processableStatuses = ['queued', 'validated', 'navigated', 'learned'];
+  const processableStatuses = ['queued', 'queued_navigation', 'queued_learning', 'queued_extraction'];
 
   // Determine which status(es) to look for
-  let targetStatuses;
-  if (supervisorRole && roleToStatus[supervisorRole]) {
-    // Supervisor assigned a specific role - only pick that stage
-    targetStatuses = [roleToStatus[supervisorRole]];
-  } else {
-    // No role assigned - pick up any work (autopilot mode)
-    targetStatuses = processableStatuses;
+  // SUPERVISOR HAS FULL CONTROL - workers only work when assigned a role
+  if (!supervisorRole || !roleToStatus[supervisorRole]) {
+    // No role assigned by supervisor - worker stays idle
+    logger.debug('No supervisor role assigned - not picking up work');
+    return null;
   }
+
+  // Supervisor assigned a specific role - only pick that stage
+  const targetStatuses = [roleToStatus[supervisorRole]];
 
   try {
     // Get oldest source with any target status
@@ -198,9 +197,9 @@ async function claimSource(source) {
   // This prevents race conditions where assignment changes between fetch and claim
   const roleToStatus = {
     validation: 'queued',
-    navigation: 'validated',
-    learning: 'navigated',
-    extraction: 'learned'
+    navigation: 'queued_navigation',
+    learning: 'queued_learning',
+    extraction: 'queued_extraction'
   };
 
   if (supervisorRole && roleToStatus[supervisorRole]) {
@@ -254,29 +253,25 @@ function delay(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-// Time to wait after claiming before starting work (visible "assigned" state)
-// 30 seconds to match the dashboard refresh rate so you can see it assigned
-const CLAIM_TO_START_DELAY_MS = 30000;
+// Time to wait between completing one task and claiming the next
+// This gives the dashboard time to reflect the completed state
+const DELAY_BETWEEN_TASKS_MS = 30000;
 
 /**
  * Process a source through its current stage
+ * Flow: claim → do → complete → release
  */
 async function processSource(source) {
   const stageInfo = getStageForStatus(source.status);
 
   if (!stageInfo) {
     logger.warn('No stage for status', { status: source.status });
+    // Release the source back to queue since we can't process it
+    await releaseSource(source.id);
     return;
   }
 
-  // Wait after claiming so the "assigned" state is visible in dashboard
-  logger.info('Source claimed, waiting before starting...', {
-    sourceId: source.id,
-    domain: source.domain,
-    delayMs: CLAIM_TO_START_DELAY_MS
-  });
-
-  // Send status update: assigned
+  // Send status update: working on this task
   if (wsClient) {
     wsClient.sendStatus({
       state: stageInfo.name.toUpperCase(),
@@ -284,11 +279,11 @@ async function processSource(source) {
         source_id: source.id,
         source_name: source.display_name || source.name,
         url: source.initial_url || source.domain
-      }
+      },
+      supervisorRole,
+      watching
     });
   }
-
-  await delay(CLAIM_TO_START_DELAY_MS);
 
   logger.info('Starting stage', {
     stage: stageInfo.name,
@@ -306,11 +301,16 @@ async function processSource(source) {
       status: result.status
     });
 
+    // Release the source (clear worker_id) - the stage already updated status
+    await releaseSource(source.id);
+
     // Send status update: idle
     if (wsClient) {
       wsClient.sendStatus({
         state: 'IDLE',
-        currentTask: null
+        currentTask: null,
+        supervisorRole,
+        watching
       });
     }
 
@@ -321,19 +321,39 @@ async function processSource(source) {
       error: error.message
     });
 
+    // Release the source even on error
+    await releaseSource(source.id);
+
     // Send status update: error then idle
     if (wsClient) {
       wsClient.sendStatus({
         state: 'ERROR',
         currentTask: null,
-        error: error.message
+        error: error.message,
+        supervisorRole,
+        watching
       });
     }
   }
 }
 
 /**
+ * Release a source (clear worker_id assignment)
+ */
+async function releaseSource(sourceId) {
+  try {
+    await from('nextsource_candidate_sources')
+      .update({ worker_id: null, updated_at: new Date().toISOString() })
+      .eq('id', sourceId);
+    logger.info('Released source', { sourceId });
+  } catch (e) {
+    logger.error('Failed to release source', { sourceId, error: e.message });
+  }
+}
+
+/**
  * Main polling loop
+ * Flow: claim → do → complete → release → wait 30 sec → repeat
  */
 async function pollForWork() {
   if (!isRunning || isBusy) {
@@ -353,12 +373,17 @@ async function pollForWork() {
     return; // Someone else got it
   }
 
-  // Process it
+  // Process it (claim → do → complete → release)
   isBusy = true;
   currentSource = source;
 
   try {
     await processSource(source);
+
+    // Wait 30 seconds before claiming next task
+    logger.info('Task complete, waiting before next task...', { delayMs: DELAY_BETWEEN_TASKS_MS });
+    await delay(DELAY_BETWEEN_TASKS_MS);
+
   } finally {
     isBusy = false;
     currentSource = null;

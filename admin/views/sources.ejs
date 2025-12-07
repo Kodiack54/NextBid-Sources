@@ -72,7 +72,7 @@
     }
     /* Platform Portal Stripes - using their brand colors */
     .source-card.platform-opengov { border-left-color: #2563eb; } /* OpenGov blue */
-    .source-card.platform-sam { border-left-color: #16a34a; } /* SAM.gov green */
+    .source-card.platform-sam, .source-card.platform-samgov { border-left-color: #16a34a; } /* SAM.gov green */
     .source-card.platform-planetbids { border-left-color: #7c3aed; } /* PlanetBids purple */
     .source-card.platform-bidnet { border-left-color: #dc2626; } /* BidNet red */
     .source-card.platform-bonfire { border-left-color: #ea580c; } /* Bonfire orange */
@@ -299,6 +299,9 @@
       </a>
       <a href="/sources?status=extracted<%= catParam %>" class="status-tab <%= currentStat === 'extracted' ? 'active' : '' %>">
         Extracted <span class="count"><%= statusCounts.extracted || 0 %></span>
+      </a>
+      <a href="/sources?status=in_testing<%= catParam %>" class="status-tab <%= currentStat === 'in_testing' ? 'active' : '' %>">
+        Testing <span class="count"><%= statusCounts.in_testing || 0 %></span>
       </a>
       <a href="/sources?status=deployed<%= catParam %>" class="status-tab <%= currentStat === 'deployed' ? 'active' : '' %>">
         Deployed <span class="count"><%= statusCounts.deployed || 0 %></span>
@@ -593,5 +596,24 @@
   </script>
 
   <%- include('partials/source-details-modal') %>
+  <%- include('partials/supervisor-panel') %>
+
+  <script>
+    // Hook up WebSocket handler for worker updates
+    if (typeof handleWsMessage === 'function') {
+      const originalHandler = handleWsMessage;
+      handleWsMessage = function(data) {
+        originalHandler(data);
+        if (data.type === 'workers_list' && typeof renderWorkerCards === 'function') {
+          renderWorkerCards(data.workers);
+        }
+        if (data.type === 'worker_status' && typeof renderWorkerCards === 'function') {
+          if (typeof adminWs !== 'undefined' && adminWs.readyState === WebSocket.OPEN) {
+            adminWs.send(JSON.stringify({ type: 'get_workers' }));
+          }
+        }
+      };
+    }
+  </script>
 </body>
 </html>

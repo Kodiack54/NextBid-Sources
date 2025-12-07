@@ -447,6 +447,33 @@ When starting work, check off what you're doing:
 - Improve worker navigation intelligence
 - Fix bad seed data domains
 
+### Dec 7, 2025 - Session 6 - Supervisor Panel & Code Cleanup
+- Created supervisor panel slide-out UI with worker controls
+- Added Pause, Resume, Watch, Logs, Reboot/Start buttons per worker
+- Added Queue Management section (New→Validation, Validated→Navigation, etc.)
+- Added worker role dropdown (validation, navigation, learning, extraction, manual)
+- Added full logs modal with persistent log history per worker
+- Added Autopilot toggle
+- Changed Reboot button to show "Start" when worker offline, "Reboot" when online
+- Removed old orchestrator code that bypassed supervisor:
+  - Deleted `index.js` (old orchestrator)
+  - Deleted `scripts/validateQueued.js`
+  - Deleted `test-nav.js`, `test-amtrak.js`, `test-activity.js`
+  - Updated `package.json` - `npm start` now runs admin server
+- Fixed worker status mapping: `queued_navigation` → navigation stage
+- Fixed worker releasing sources when no stage found (was leaving them claimed)
+- Workers now ONLY process sources through supervisor control
+
+**Key files modified:**
+- `admin/views/partials/supervisor-panel.ejs` - NEW - full supervisor UI
+- `admin/views/sources.ejs` - added supervisor button
+- `admin/views/queue.ejs` - added supervisor button
+- `worker/index.js` - fixed status mapping, added source release on error
+- `package.json` - cleaned up scripts
+
+**Known Issues:**
+- [ ] Supervisor panel drag functionality not working (cursor shows move but panel doesn't drag)
+
 ---
 
 ## Key Decisions Made
@@ -670,6 +697,69 @@ npm start
 # Test single URL
 npm run test-url -- https://fresno.gov
 ```
+
+---
+
+---
+
+## Future Refactoring
+
+### Admin Server Modularization (LOW PRIORITY - works but messy)
+
+**Problem:** `admin/server.js` is 2000+ lines - too big, hard to maintain.
+
+**Target Structure:**
+```
+admin/
+├── server.js                 # App setup only (~100 lines)
+├── routes/
+│   ├── index.js              # Route aggregator
+│   ├── dashboard.js          # GET /dashboard
+│   ├── sources.js            # Sources CRUD, filtering, status tabs
+│   ├── queue.js              # Queue management, worker assignments
+│   ├── workers.js            # Worker control endpoints
+│   ├── supervisor.js         # Supervisor API endpoints
+│   └── api.js                # External API endpoints
+├── views/
+│   ├── dashboard.ejs
+│   ├── sources.ejs
+│   ├── queue.ejs
+│   └── partials/
+│       ├── header.ejs
+│       ├── supervisor-panel.ejs
+│       └── ...
+├── middleware/
+│   ├── auth.js               # Authentication (if needed later)
+│   └── logging.js            # Request logging
+├── services/
+│   ├── sourceService.js      # Database operations for sources
+│   ├── workerService.js      # Worker communication/management
+│   ├── queueService.js       # Queue operations
+│   └── supervisorService.js  # Supervisor state management
+└── utils/
+    ├── statusHelpers.js      # Status filtering/counting logic
+    └── categoryHelpers.js    # Category mapping logic
+```
+
+**Migration Steps:**
+1. [ ] Create `admin/routes/` folder
+2. [ ] Extract dashboard route to `routes/dashboard.js`
+3. [ ] Extract sources routes to `routes/sources.js`
+4. [ ] Extract queue routes to `routes/queue.js`
+5. [ ] Extract worker routes to `routes/workers.js`
+6. [ ] Extract supervisor routes to `routes/supervisor.js`
+7. [ ] Create `routes/index.js` to aggregate all routes
+8. [ ] Create `admin/services/` folder
+9. [ ] Extract source database ops to `services/sourceService.js`
+10. [ ] Extract status/category logic to `utils/statusHelpers.js`
+11. [ ] Update `server.js` to use modular routes
+12. [ ] Test all endpoints still work
+13. [ ] Remove old inline code from server.js
+
+**Notes:**
+- Do this incrementally - one route file at a time
+- Keep server.js working throughout migration
+- Test after each extraction
 
 ---
 
