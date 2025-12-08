@@ -25,6 +25,9 @@
 | Granular Failure Statuses | ✅ BUILT - auth_required, captcha_blocked, etc. |
 | Rework Button | ✅ BUILT - Send failed sources back to queue |
 | Auto-refresh Timer | ✅ BUILT - 30-second countdown on queue page |
+| Set Portal Feature | ✅ BUILT - Manual portal/platform assignment for failed sources |
+| Merge Feature | ✅ BUILT - Merge duplicate sources together |
+| Cloudflare Bypass | ✅ BUILT - New tab trick for Turnstile challenges |
 
 ## CRITICAL BUGS TO FIX
 
@@ -57,12 +60,14 @@
 ### PHASE 2: Worker Process ⚠️ BROKEN
 **Goal:** One worker that can learn a site
 
-**Files created:**
+**Worker files (`worker/`):**
 - [x] `worker/index.js` - Worker entry point with HTTP API
-- [x] `worker/stateMachine.js` - State management (6-phase pipeline)
-- [x] `worker/taskRunner.js` - Executes each phase
+- [x] `worker/supervisor.js` - Role assignments, queue management
 - [x] `worker/websocket.js` - Communicates with admin
-- [x] `worker/budgetTracker.js` - Enforce limits on clicks, pages, AI calls, timeout
+
+**Stage files (`stages/`):**
+- [x] `stages/validation.js` - Phase 1: Site validation & classification
+- [x] `stages/navigation.js` - Phase 2: Find the listing page
 
 **Worker Pipeline (6 Phases):**
 ```
@@ -446,6 +451,7 @@ When starting work, check off what you're doing:
 - Fix any edge cases in site validation
 - Improve worker navigation intelligence
 - Fix bad seed data domains
+- Test Cloudflare new tab bypass on more OpenGov sites
 
 ### Dec 7, 2025 - Session 6 - Supervisor Panel & Code Cleanup
 - Created supervisor panel slide-out UI with worker controls
@@ -473,6 +479,36 @@ When starting work, check off what you're doing:
 
 **Known Issues:**
 - [ ] Supervisor panel drag functionality not working (cursor shows move but panel doesn't drag)
+
+### Dec 8, 2025 - Session 7 - Cloudflare Bypass, Set Portal, Merge Fixes
+- **Cloudflare New Tab Bypass:**
+  - Changed from `page.reload()` to actual new tab approach
+  - When Cloudflare Turnstile detected ("Just a moment..."), opens new tab in same browser context
+  - Cookies from Cloudflare challenge carry over to new tab, bypassing the challenge
+  - Reduced wait times (2-4 sec instead of 5-8 sec, timeout 15s instead of 30s)
+  - Returns `newPage` in result for caller to swap page reference
+
+- **Set Portal Feature:**
+  - Added "Set Portal" button for failed/needs_review sources (purple button)
+  - Created modal with platform dropdown (PlanetBids, OpenGov, BidSync, etc.) and listing URL input
+  - New endpoint `/sources/:id/set-portal` - sets platform_guess, listing_url, moves to in_testing
+  - Stores `manually_set: true` flag in review_notes for tracking
+
+- **Button Label Fix:**
+  - Changed "Save & Retry" to just "Save" for failed sources
+  - "Retry" remains as separate button next to Save
+
+- **Merge Feature Fixes:**
+  - Fixed search query - changed `.not('status', 'in', ...)` to two `.neq()` calls (Supabase syntax)
+  - Added `exclude` parameter to filter out current source from search results
+  - Fixed "merged_into column not found" - uses `error_message` field instead (matches existing pattern)
+  - Merge stores "Merged into: {target name}" in error_message
+
+**Key files modified:**
+- `stages/validation.js` - Cloudflare new tab bypass logic
+- `admin/views/partials/source-details-modal.ejs` - Set Portal button/modal, Save button fix
+- `admin/server.js` - `/sources/:id/set-portal` endpoint, merge search fix, merge endpoint fix
+- `admin/views/sources.ejs` - Search exclude parameter
 
 ---
 
@@ -763,4 +799,4 @@ admin/
 
 ---
 
-*Last updated: Dec 7, 2025*
+*Last updated: Dec 8, 2025*

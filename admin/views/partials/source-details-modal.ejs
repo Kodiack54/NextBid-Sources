@@ -237,11 +237,11 @@
       <h3 id="details-modal-title">Source Details</h3>
       <button class="modal-close" onclick="hideSourceDetailsModal()">&times;</button>
     </div>
-    <div class="modal-body" id="details-modal-body">
+    <div class="modal-actions" id="details-modal-actions" style="display: flex; gap: 0.5rem; margin-bottom: 1rem;">
       <!-- Populated by JavaScript -->
     </div>
-    <div class="modal-footer">
-      <button class="btn" onclick="hideSourceDetailsModal()">Close</button>
+    <div class="modal-body" id="details-modal-body">
+      <!-- Populated by JavaScript -->
     </div>
   </div>
 </div>
@@ -250,6 +250,8 @@
 <script>
   // Source data for details modal
   const sourceDetailsData = {};
+  let currentSourceId = null;
+  let isEditMode = false;
   <% if (typeof sources !== 'undefined' && sources) { %>
     <% sources.forEach(source => { %>
     <%
@@ -276,6 +278,12 @@
         }
       }
 
+      // Sanitize error_message to prevent script injection
+      let safeErrorMessage = source.error_message || '';
+      if (safeErrorMessage) {
+        safeErrorMessage = safeErrorMessage.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
       // Build safe data object
       const safeSource = {
         id: source.id,
@@ -286,21 +294,27 @@
         initial_url: source.initial_url,
         listing_url: source.listing_url,
         auth_required: source.auth_required,
-        error_message: source.error_message,
+        error_message: safeErrorMessage,
         worker_id: source.worker_id,
         created_at: source.created_at,
         updated_at: source.updated_at,
         review_notes: safeReviewNotes,
         activity_log: activityLog
       };
+
+      // Stringify and escape for safe embedding in script
+      let jsonString = JSON.stringify(safeSource);
+      // Escape any </script> tags that might break the script block
+      jsonString = jsonString.replace(/<\/script>/gi, '<\\/script>');
     %>
-    try { sourceDetailsData['<%= source.id %>'] = <%- JSON.stringify(safeSource) %>; } catch(e) { console.error('Failed to load source:', '<%= source.id %>'); }
+    try { sourceDetailsData['<%= source.id %>'] = <%- jsonString %>; } catch(e) { console.error('Failed to load source:', '<%= source.id %>', e); }
     <% }) %>
   <% } %>
 
   function viewSourceDetails(sourceId) {
     console.log('viewSourceDetails called with:', sourceId);
     console.log('sourceDetailsData keys:', Object.keys(sourceDetailsData).length);
+    currentSourceId = sourceId;
     const source = sourceDetailsData[sourceId];
     if (!source) {
       console.error('Source not found in sourceDetailsData:', sourceId);
@@ -345,48 +359,93 @@
       return d.toLocaleString();
     };
 
-    // Build HTML - editable fields for failed sources
-    const isFailed = ['unreachable', 'broken_page', 'error', 'identity_mismatch', 'auth_required', 'dns_error'].includes(source.status);
+    // Check if this is a failed/needs review status
+    const failedStatuses = ['unreachable', 'broken_page', 'error', 'identity_mismatch', 'auth_required', 'dns_error', 'needs_review', 'captcha_blocked', 'no_listing_found', 'no_portal_review', 'pattern_unclear', 'extraction_failed', 'timeout', 'pending_duplicate', 'related_domain', 'needs_auth'];
+    const isFailed = failedStatuses.includes(source.status);
 
-    // Short ID (last 8 chars of UUID)
-    const shortId = source.id ? source.id.slice(-8) : '--';
+    // For failed sources, always editable. For others, need to click Edit button
+    const editable = isFailed || isEditMode;
+
+    // Short ID (last 8 chars of UUID, uppercase)
+    const shortId = source.id ? source.id.slice(-8).toUpperCase() : '--';
+
+    // Build action buttons at top
+    let actionsHtml = '';
+    if (isFailed) {
+      actionsHtml = '<button onclick="saveSourceChanges(\'' + source.id + '\')" ' +
+        'style="background:#10b981;color:white;border:none;padding:0.5rem 1rem;border-radius:4px;cursor:pointer;font-weight:600;">' +
+        'Save</button>' +
+        '<button onclick="retrySourceWithoutSave(\'' + source.id + '\')" ' +
+        'style="background:#3b82f6;color:white;border:none;padding:0.5rem 1rem;border-radius:4px;cursor:pointer;">' +
+        'Retry</button>' +
+        '<button onclick="showSetPortalModal(\'' + source.id + '\')" ' +
+        'style="background:#8b5cf6;color:white;border:none;padding:0.5rem 1rem;border-radius:4px;cursor:pointer;">' +
+        'Set Portal</button>' +
+        '<button style="background:#ef4444;color:white;border:none;padding:0.5rem 1rem;border-radius:4px;cursor:pointer;" onclick="archiveSource(\'' + source.id + '\')">Archive</button>';
+    } else if (isEditMode) {
+      actionsHtml = '<button onclick="saveSourceChanges(\'' + source.id + '\')" ' +
+        'style="background:#10b981;color:white;border:none;padding:0.5rem 1rem;border-radius:4px;cursor:pointer;font-weight:600;">' +
+        'Save</button>' +
+        '<button onclick="cancelEditMode()" ' +
+        'style="background:#6b7280;color:white;border:none;padding:0.5rem 1rem;border-radius:4px;cursor:pointer;">' +
+        'Cancel</button>' +
+        '<button style="background:#ef4444;color:white;border:none;padding:0.5rem 1rem;border-radius:4px;cursor:pointer;" onclick="archiveSource(\'' + source.id + '\')">Archive</button>';
+    } else {
+      actionsHtml = '<button onclick="enterEditMode()" ' +
+        'style="background:#3b82f6;color:white;border:none;padding:0.5rem 1rem;border-radius:4px;cursor:pointer;">' +
+        'Edit</button>' +
+        '<button style="background:#ef4444;color:white;border:none;padding:0.5rem 1rem;border-radius:4px;cursor:pointer;" onclick="archiveSource(\'' + source.id + '\')">Archive</button>';
+    }
+    document.getElementById('details-modal-actions').innerHTML = actionsHtml;
 
     let html = '<div class="source-info-grid">';
 
     // Source ID first
     html += '<div class="info-item"><label>Source ID</label><value style="font-family:monospace;color:#3b82f6;">' + shortId + '</value></div>';
 
-    if (isFailed) {
+    if (editable) {
+      // Editable name field
+      html += '<div class="info-item" style="grid-column: span 2;"><label>Display Name</label>' +
+        '<input type="text" id="edit-display-name" value="' + (source.display_name || '').replace(/"/g, '&quot;') + '" ' +
+        'style="background:#0f1628;border:1px solid #374151;border-radius:4px;padding:0.35rem 0.5rem;color:#e4e4e7;width:100%;font-size:0.85rem;" /></div>';
       // Editable domain field
       html += '<div class="info-item"><label>Domain</label>' +
         '<input type="text" id="edit-domain" value="' + (source.domain || '') + '" ' +
         'style="background:#0f1628;border:1px solid #374151;border-radius:4px;padding:0.35rem 0.5rem;color:#e4e4e7;width:100%;font-size:0.85rem;" /></div>';
       // Editable initial URL field
-      html += '<div class="info-item"><label>Initial URL (editable)</label>' +
+      html += '<div class="info-item"><label>Initial URL</label>' +
         '<input type="text" id="edit-initial-url" value="' + (source.initial_url || '') + '" ' +
         'style="background:#0f1628;border:1px solid #374151;border-radius:4px;padding:0.35rem 0.5rem;color:#e4e4e7;width:100%;font-size:0.85rem;" /></div>';
     } else {
+      html += '<div class="info-item" style="grid-column: span 2;"><label>Display Name</label><value>' + (source.display_name || '--') + '</value></div>';
       html += '<div class="info-item"><label>Domain</label><value>' + source.domain + '</value></div>';
       html += '<div class="info-item"><label>Initial URL</label><value>' + (source.initial_url || '--') + '</value></div>';
     }
 
-    html += '<div class="info-item"><label>Status</label><value>' + (source.status || 'new') + '</value></div>' +
-      '<div class="info-item"><label>Platform</label><value>' + (source.platform_guess || 'Unknown') + '</value></div>' +
-      '<div class="info-item"><label>Auth Required</label><value>' + (source.auth_required ? 'Yes' : 'No') + '</value></div>' +
-      '<div class="info-item"><label>Listing URL</label><value>' + (source.listing_url || '--') + '</value></div>' +
-      '</div>';
-
-    // Add Save & Retry button for failed sources
-    if (isFailed) {
-      html += '<div style="margin: 1rem 0; display: flex; gap: 0.5rem;">' +
-        '<button onclick="saveAndRetrySource(\'' + source.id + '\')" ' +
-        'style="background:#10b981;color:white;border:none;padding:0.5rem 1rem;border-radius:4px;cursor:pointer;font-weight:600;">' +
-        'Save & Retry</button>' +
-        '<button onclick="retrySourceWithoutSave(\'' + source.id + '\')" ' +
-        'style="background:#3b82f6;color:white;border:none;padding:0.5rem 1rem;border-radius:4px;cursor:pointer;">' +
-        'Retry Only</button>' +
-        '</div>'
+    if (editable) {
+      // Editable status dropdown
+      const statusOptions = ['new', 'validated', 'navigated', 'pending_nav', 'in_testing', 'deployed', 'nextbidder', 'archived', 'unreachable', 'broken_page', 'error', 'auth_required', 'needs_review'];
+      let statusSelect = '<select id="edit-status" style="background:#0f1628;border:1px solid #374151;border-radius:4px;padding:0.35rem 0.5rem;color:#e4e4e7;width:100%;font-size:0.85rem;">';
+      statusOptions.forEach(function(opt) {
+        statusSelect += '<option value="' + opt + '"' + (opt === source.status ? ' selected' : '') + '>' + opt + '</option>';
+      });
+      statusSelect += '</select>';
+      html += '<div class="info-item"><label>Status</label>' + statusSelect + '</div>';
+    } else {
+      html += '<div class="info-item"><label>Status</label><value>' + (source.status || 'new') + '</value></div>';
     }
+
+    html += '<div class="info-item"><label>Platform</label><value>' + (source.platform_guess || 'Unknown') + '</value></div>' +
+      '<div class="info-item"><label>Auth Required</label><value>' + (source.auth_required ? 'Yes' : 'No') + '</value></div>';
+
+    if (editable) {
+      html += '<div class="info-item"><label>Listing URL</label>' +
+        '<input type="text" id="edit-listing-url" value="' + (source.listing_url || '') + '" ' +
+        'style="background:#0f1628;border:1px solid #374151;border-radius:4px;padding:0.35rem 0.5rem;color:#e4e4e7;width:100%;font-size:0.85rem;" /></div>';
+    } else {
+      html += '<div class="info-item"><label>Listing URL</label><value>' + (source.listing_url || '--') + '</value></div>';
+    }
+    html += '</div>';
 
     // Stats
     html += '<div class="stats-row">' +
@@ -552,6 +611,52 @@
 
   function hideSourceDetailsModal() {
     document.getElementById('source-details-modal').style.display = 'none';
+    isEditMode = false;
+  }
+
+  function enterEditMode() {
+    isEditMode = true;
+    viewSourceDetails(currentSourceId);
+  }
+
+  function cancelEditMode() {
+    isEditMode = false;
+    viewSourceDetails(currentSourceId);
+  }
+
+  // Save source changes (without retry)
+  async function saveSourceChanges(sourceId) {
+    const newDisplayName = document.getElementById('edit-display-name')?.value?.trim();
+    const newDomain = document.getElementById('edit-domain')?.value?.trim();
+    const newInitialUrl = document.getElementById('edit-initial-url')?.value?.trim();
+    const newStatus = document.getElementById('edit-status')?.value;
+    const newListingUrl = document.getElementById('edit-listing-url')?.value?.trim();
+
+    try {
+      const updatePayload = {};
+      if (newDisplayName) updatePayload.display_name = newDisplayName;
+      if (newDomain) updatePayload.domain = newDomain;
+      if (newInitialUrl) updatePayload.initial_url = newInitialUrl;
+      if (newStatus) updatePayload.status = newStatus;
+      if (newListingUrl) updatePayload.listing_url = newListingUrl;
+
+      const response = await fetch('/sources/' + sourceId + '/update', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updatePayload)
+      });
+
+      const result = await response.json();
+      if (result.success) {
+        isEditMode = false;
+        hideSourceDetailsModal();
+        location.reload();
+      } else {
+        alert('Failed to save: ' + result.error);
+      }
+    } catch (error) {
+      alert('Error: ' + error.message);
+    }
   }
 
   // Close modal on escape key
@@ -568,6 +673,7 @@
 
   // Save changes and retry source
   async function saveAndRetrySource(sourceId) {
+    const newDisplayName = document.getElementById('edit-display-name')?.value?.trim();
     const newDomain = document.getElementById('edit-domain')?.value?.trim();
     const newInitialUrl = document.getElementById('edit-initial-url')?.value?.trim();
 
@@ -577,22 +683,13 @@
     }
 
     try {
-      // First update the source with new values
-      const updateData = {
-        status: 'queued',
-        worker_id: null,
-        error_message: null,
-        listing_url: null,
-        review_notes: null
-      };
-
-      if (newDomain) updateData.domain = newDomain;
-      if (newInitialUrl) updateData.initial_url = newInitialUrl;
+      const updatePayload = { domain: newDomain, initial_url: newInitialUrl };
+      if (newDisplayName) updatePayload.display_name = newDisplayName;
 
       const response = await fetch('/sources/' + sourceId + '/update-and-retry', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ domain: newDomain, initial_url: newInitialUrl })
+        body: JSON.stringify(updatePayload)
       });
 
       const result = await response.json();
@@ -626,4 +723,125 @@
       alert('Error: ' + error.message);
     }
   }
+
+  // Archive source
+  async function archiveSource(sourceId) {
+    if (!sourceId) return;
+    if (!confirm('Archive this source? It will be moved to archived status.')) return;
+
+    try {
+      const response = await fetch('/sources/' + sourceId + '/archive', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      });
+
+      const result = await response.json();
+      if (result.success) {
+        hideSourceDetailsModal();
+        location.reload();
+      } else {
+        alert('Failed to archive: ' + result.error);
+      }
+    } catch (error) {
+      alert('Error: ' + error.message);
+    }
+  }
+
+  // Show Set Portal modal
+  let setPortalSourceId = null;
+  function showSetPortalModal(sourceId) {
+    setPortalSourceId = sourceId;
+    const source = sourceDetailsData[sourceId];
+    document.getElementById('set-portal-name').textContent = source?.display_name || source?.domain || 'Source';
+    document.getElementById('set-portal-listing-url').value = source?.listing_url || source?.initial_url || '';
+    document.getElementById('set-portal-modal').style.display = 'flex';
+  }
+
+  function hideSetPortalModal() {
+    document.getElementById('set-portal-modal').style.display = 'none';
+    setPortalSourceId = null;
+  }
+
+  async function submitSetPortal() {
+    if (!setPortalSourceId) return;
+
+    const platform = document.getElementById('set-portal-platform').value;
+    const listingUrl = document.getElementById('set-portal-listing-url').value.trim();
+
+    if (!platform) {
+      alert('Please select a portal/platform');
+      return;
+    }
+    if (!listingUrl) {
+      alert('Please enter a listing URL');
+      return;
+    }
+
+    try {
+      const response = await fetch('/sources/' + setPortalSourceId + '/set-portal', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ platform, listing_url: listingUrl })
+      });
+
+      const result = await response.json();
+      if (result.success) {
+        hideSetPortalModal();
+        hideSourceDetailsModal();
+        location.reload();
+      } else {
+        alert('Failed to set portal: ' + result.error);
+      }
+    } catch (error) {
+      alert('Error: ' + error.message);
+    }
+  }
 </script>
+
+<!-- Set Portal Modal -->
+<div class="details-modal" id="set-portal-modal" style="z-index: 1100;">
+  <div class="modal-content" style="max-width: 450px;">
+    <div class="modal-header">
+      <h3>Set Portal & Move to Testing</h3>
+      <button class="modal-close" onclick="hideSetPortalModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p style="color: #9ca3af; font-size: 0.85rem; margin-bottom: 1rem;">
+        Manually assign a portal for <strong id="set-portal-name" style="color: #e4e4e7;"></strong> and move it directly to testing.
+      </p>
+
+      <div class="info-item" style="margin-bottom: 1rem;">
+        <label style="color: #6b7280; display: block; font-size: 0.7rem; text-transform: uppercase; margin-bottom: 0.25rem;">Portal/Platform</label>
+        <select id="set-portal-platform" style="background:#0f1628;border:1px solid #374151;border-radius:4px;padding:0.5rem;color:#e4e4e7;width:100%;font-size:0.9rem;">
+          <option value="">-- Select Portal --</option>
+          <option value="OpenGov">OpenGov</option>
+          <option value="PlanetBids">PlanetBids</option>
+          <option value="Bonfire">Bonfire</option>
+          <option value="BidNet">BidNet</option>
+          <option value="PublicPurchase">PublicPurchase</option>
+          <option value="IonWave">IonWave</option>
+          <option value="BidExpress">BidExpress</option>
+          <option value="Periscope">Periscope</option>
+          <option value="Jaggaer">Jaggaer</option>
+          <option value="BidSync">BidSync</option>
+          <option value="DemandStar">DemandStar</option>
+          <option value="CaleProcure">CaleProcure</option>
+          <option value="SAM.gov">SAM.gov</option>
+          <option value="CivicPlus">CivicPlus</option>
+          <option value="Municode">Municode</option>
+          <option value="Custom">Custom/Other</option>
+        </select>
+      </div>
+
+      <div class="info-item" style="margin-bottom: 1rem;">
+        <label style="color: #6b7280; display: block; font-size: 0.7rem; text-transform: uppercase; margin-bottom: 0.25rem;">Listing URL</label>
+        <input type="text" id="set-portal-listing-url" placeholder="https://..."
+               style="background:#0f1628;border:1px solid #374151;border-radius:4px;padding:0.5rem;color:#e4e4e7;width:100%;font-size:0.9rem;" />
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button onclick="hideSetPortalModal()" style="background:#374151;color:white;border:none;padding:0.5rem 1rem;border-radius:4px;cursor:pointer;">Cancel</button>
+      <button onclick="submitSetPortal()" style="background:#8b5cf6;color:white;border:none;padding:0.5rem 1rem;border-radius:4px;cursor:pointer;font-weight:600;">Set Portal & Move to Testing</button>
+    </div>
+  </div>
+</div>

@@ -14,7 +14,7 @@ puppeteer.use(StealthPlugin());
 const logger = new Logger('Browser');
 
 let browserInstance = null;
-let currentHeadlessMode = true; // Default to headless (invisible)
+let currentHeadlessMode = false; // Default to visible browser for accuracy
 
 /**
  * Set headless mode for next browser launch
@@ -98,6 +98,24 @@ async function newPage() {
   await page.setExtraHTTPHeaders({
     'Accept-Language': 'en-US,en;q=0.9',
     'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8'
+  });
+
+  // Enhanced anti-detection: Override navigator.webdriver and fake Chrome runtime
+  // This helps bypass Cloudflare Turnstile and similar bot detection
+  await page.evaluateOnNewDocument(() => {
+    // Hide webdriver
+    Object.defineProperty(navigator, 'webdriver', { get: () => undefined });
+
+    // Fake Chrome runtime
+    window.chrome = { runtime: {} };
+
+    // Override permissions
+    const originalQuery = window.navigator.permissions.query;
+    window.navigator.permissions.query = (parameters) => (
+      parameters.name === 'notifications' ?
+        Promise.resolve({ state: Notification.permission }) :
+        originalQuery(parameters)
+    );
   });
 
   // Load full page (no resource blocking) for accurate analysis

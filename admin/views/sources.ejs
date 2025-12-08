@@ -257,6 +257,36 @@
       font-family: monospace;
       resize: vertical;
     }
+    .import-form {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    .form-group label {
+      color: #9ca3af;
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+    .form-group input {
+      background: #0f1628;
+      border: 1px solid #374151;
+      border-radius: 4px;
+      color: #e4e4e7;
+      padding: 0.6rem 0.75rem;
+      font-size: 0.95rem;
+    }
+    .form-group input:focus {
+      outline: none;
+      border-color: #60a5fa;
+    }
+    .form-group input::placeholder {
+      color: #6b7280;
+    }
     .modal-footer {
       display: flex;
       justify-content: flex-end;
@@ -312,6 +342,9 @@
       <a href="/sources?status=archived<%= catParam %>" class="status-tab <%= currentStat === 'archived' ? 'active' : '' %>">
         Archived <span class="count"><%= statusCounts.archived || 0 %></span>
       </a>
+      <a href="/sources?status=nextbidder<%= catParam %>" class="status-tab <%= currentStat === 'nextbidder' ? 'active' : '' %>" style="color: #8b5cf6;">
+        NextBidder <span class="count" style="background: rgba(139,92,246,0.2);"><%= statusCounts.nextbidder || 0 %></span>
+      </a>
     </div>
 
     <!-- Sources Grid -->
@@ -320,7 +353,7 @@
         <% if (!sources || sources.length === 0) { %>
           <div class="empty-state">
             <p>No sources found.</p>
-            <p class="hint">Click "Import URLs" to add new sources, or adjust your filters.</p>
+            <p class="hint">Click "+ Add Source" to add new sources, or adjust your filters.</p>
           </div>
         <% } else { %>
           <% sources.forEach(source => { %>
@@ -410,6 +443,9 @@
                 <button class="btn" onclick="queueSource('<%= source.id %>')">Add to Queue</button>
                 <button class="btn" onclick="viewDetails('<%= source.id %>')">Details</button>
                 <a href="<%= source.listing_url || ('https://' + source.domain) %>" target="_blank" class="btn" title="Open site in new tab">Visit</a>
+                <% if (source.status === 'archived') { %>
+                  <button class="btn" style="background:#8b5cf6;" onclick="openMergeModal('<%= source.id %>', '<%= (source.display_name || source.name || source.domain).replace(/'/g, "\\'") %>', '<%= source.listing_url || source.initial_url || ('https://' + source.domain) %>')">Merge</button>
+                <% } %>
                 <% if (source.status === 'ready') { %>
                   <button class="btn btn-success" onclick="deploySource('<%= source.id %>')">Deploy</button>
                 <% } %>
@@ -428,18 +464,31 @@
   <div class="modal" id="import-modal">
     <div class="modal-content">
       <div class="modal-header">
-        <h3>Import URLs</h3>
+        <h3>Add New Source</h3>
         <button class="modal-close" onclick="hideImportModal()">&times;</button>
       </div>
       <div class="modal-body">
-        <p style="color: #9ca3af; margin-bottom: 0.75rem;">
-          Enter one URL per line, or paste JSON array of objects with domain/display_name fields.
-        </p>
-        <textarea id="import-textarea" placeholder="https://example.gov/procurement&#10;https://city.gov/bids&#10;..."></textarea>
+        <div class="import-form">
+          <div class="form-group">
+            <label for="import-name">Source Name</label>
+            <input type="text" id="import-name" placeholder="City of Sacramento" />
+          </div>
+          <div class="form-group">
+            <label for="import-url">URL</label>
+            <input type="text" id="import-url" placeholder="https://vendors.planetbids.com/portal/15300/portal-home" />
+          </div>
+          <div class="form-group" style="margin-top: 1rem;">
+            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+              <input type="checkbox" id="import-nextbidder" style="width: 18px; height: 18px; cursor: pointer;" />
+              <span style="color: #e4e4e7;">NextBidder</span>
+              <span style="color: #6b7280; font-size: 0.8rem;">(Auction/Surplus - holds for later)</span>
+            </label>
+          </div>
+        </div>
       </div>
       <div class="modal-footer">
         <button class="btn" onclick="hideImportModal()">Cancel</button>
-        <button class="btn btn-primary" onclick="importDomains()">Import</button>
+        <button class="btn btn-primary" onclick="importSource()">Add Source</button>
       </div>
     </div>
   </div>
@@ -492,50 +541,30 @@
     // Import Modal
     function showImportModal() {
       document.getElementById('import-modal').style.display = 'flex';
+      document.getElementById('import-name').value = '';
+      document.getElementById('import-url').value = '';
+      document.getElementById('import-nextbidder').checked = false;
+      document.getElementById('import-name').focus();
     }
 
     function hideImportModal() {
       document.getElementById('import-modal').style.display = 'none';
     }
 
-    function generateDisplayName(domain) {
-      try {
-        return domain
-          .replace(/^www\./, '')
-          .replace(/\.(gov|org|com|net|edu|us)$/, '')
-          .replace(/\./g, ' ')
-          .split(/[-_\s]/)
-          .map(word => word.charAt(0).toUpperCase() + word.slice(1))
-          .join(' ');
-      } catch {
-        return domain;
-      }
-    }
+    async function importSource() {
+      const name = document.getElementById('import-name').value.trim();
+      const url = document.getElementById('import-url').value.trim();
+      const isNextBidder = document.getElementById('import-nextbidder').checked;
 
-    async function importDomains() {
-      const textarea = document.getElementById('import-textarea');
-      const text = textarea.value.trim();
-
-      if (!text) {
-        alert('Please enter domains to import');
+      if (!name) {
+        alert('Please enter a source name');
+        document.getElementById('import-name').focus();
         return;
       }
 
-      let domains;
-      try {
-        domains = JSON.parse(text);
-      } catch {
-        domains = text.split('\n')
-          .map(line => line.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, ''))
-          .filter(line => line && line.includes('.'))
-          .map(domain => ({
-            domain,
-            display_name: generateDisplayName(domain)
-          }));
-      }
-
-      if (!Array.isArray(domains) || domains.length === 0) {
-        alert('No valid domains found');
+      if (!url) {
+        alert('Please enter a URL');
+        document.getElementById('import-url').focus();
         return;
       }
 
@@ -543,19 +572,20 @@
         const response = await fetch('/sources/import', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ domains })
+          body: JSON.stringify({
+            domains: [{ url, display_name: name, product: isNextBidder ? 'NextBidder' : 'NextBid' }]
+          })
         });
 
         const result = await response.json();
 
         if (result.success) {
-          alert(`Imported ${result.count} domains`);
           location.reload();
         } else {
-          alert('Import failed: ' + result.error);
+          alert('Failed: ' + result.error);
         }
       } catch (error) {
-        alert('Import error: ' + error.message);
+        alert('Error: ' + error.message);
       }
     }
 
@@ -597,6 +627,121 @@
 
   <%- include('partials/source-details-modal') %>
   <%- include('partials/supervisor-panel') %>
+
+  <!-- Merge Modal -->
+  <div class="modal" id="merge-modal" style="z-index:1001;">
+    <div class="modal-content" style="max-width:450px;">
+      <div class="modal-header">
+        <h3>Merge Into Active Source</h3>
+        <button class="modal-close" onclick="hideMergeModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="color:#9ca3af;font-size:0.85rem;margin-bottom:0.5rem;">
+          Merging: <strong id="merge-source-name" style="color:#e4e4e7;"></strong>
+        </p>
+        <p style="color:#6b7280;font-size:0.8rem;margin-bottom:1rem;">
+          Select an active source to merge into. This source's URL will be added as a related URL.
+        </p>
+        <div style="margin-bottom:1rem;">
+          <input type="text" id="merge-search" placeholder="Search active sources (e.g. fresno)..."
+            style="background:#0f1628;border:1px solid #374151;border-radius:4px;padding:0.5rem;color:#e4e4e7;width:100%;"
+            oninput="searchMergeTargets(this.value)" />
+        </div>
+        <div id="merge-results" style="max-height:300px;overflow-y:auto;background:#0f1628;border:1px solid #374151;border-radius:4px;">
+          <div style="color:#6b7280;text-align:center;padding:1rem;">Type to search</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" onclick="hideMergeModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let mergeSourceId = null;
+    let mergeSourceUrl = null;
+
+    function openMergeModal(sourceId, sourceName, sourceUrl) {
+      mergeSourceId = sourceId;
+      mergeSourceUrl = sourceUrl;
+      document.getElementById('merge-source-name').textContent = sourceName;
+      document.getElementById('merge-search').value = '';
+      document.getElementById('merge-results').innerHTML = '<div style="color:#6b7280;text-align:center;padding:1rem;">Type to search</div>';
+      document.getElementById('merge-modal').style.display = 'flex';
+    }
+
+    function hideMergeModal() {
+      document.getElementById('merge-modal').style.display = 'none';
+      mergeSourceId = null;
+      mergeSourceUrl = null;
+    }
+
+    let mergeSearchTimeout = null;
+    async function searchMergeTargets(query) {
+      clearTimeout(mergeSearchTimeout);
+      if (query.length < 2) {
+        document.getElementById('merge-results').innerHTML = '<div style="color:#6b7280;text-align:center;padding:1rem;">Type at least 2 characters</div>';
+        return;
+      }
+
+      mergeSearchTimeout = setTimeout(async () => {
+        try {
+          const response = await fetch('/api/sources/search-active?q=' + encodeURIComponent(query) + '&exclude=' + mergeSourceId);
+          const results = await response.json();
+
+          if (results.length === 0) {
+            document.getElementById('merge-results').innerHTML = '<div style="color:#6b7280;text-align:center;padding:1rem;">No active sources found</div>';
+            return;
+          }
+
+          let html = '';
+          results.forEach(s => {
+            const name = s.display_name || s.name || s.domain;
+            html += '<div onclick="selectMergeTarget(\'' + s.id + '\', \'' + name.replace(/'/g, "\\'") + '\')" ' +
+              'style="padding:0.75rem;border-bottom:1px solid #1f2937;cursor:pointer;" ' +
+              'onmouseover="this.style.background=\'rgba(59,130,246,0.15)\'" onmouseout="this.style.background=\'none\'">' +
+              '<div style="color:#e4e4e7;font-size:0.9rem;font-weight:500;">' + name + '</div>' +
+              '<div style="color:#6b7280;font-size:0.75rem;">' + s.domain + ' • ' + s.status + '</div>' +
+            '</div>';
+          });
+          document.getElementById('merge-results').innerHTML = html;
+        } catch (error) {
+          document.getElementById('merge-results').innerHTML = '<div style="color:#ef4444;text-align:center;padding:1rem;">Search failed</div>';
+        }
+      }, 300);
+    }
+
+    async function selectMergeTarget(targetId, targetName) {
+      if (!confirm('Merge into "' + targetName + '"?\n\nThis will:\n• Add this source\'s URL as a related URL to ' + targetName + '\n• Mark this source as "merged"')) return;
+
+      try {
+        const response = await fetch('/api/sources/merge', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            archivedSourceId: mergeSourceId,
+            targetSourceId: targetId,
+            archivedSourceUrl: mergeSourceUrl
+          })
+        });
+
+        const result = await response.json();
+        if (result.success) {
+          hideMergeModal();
+          location.reload();
+        } else {
+          alert('Merge failed: ' + result.error);
+        }
+      } catch (error) {
+        alert('Error: ' + error.message);
+      }
+    }
+
+    // Close merge modal on backdrop click
+    document.getElementById('merge-modal')?.addEventListener('click', function(e) {
+      if (e.target.id === 'merge-modal') hideMergeModal();
+    });
+  </script>
 
   <script>
     // Hook up WebSocket handler for worker updates

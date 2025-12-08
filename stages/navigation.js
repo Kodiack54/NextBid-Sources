@@ -15,7 +15,7 @@
  * Output: Source with status 'navigated' (success) or failure status
  *
  * Failure statuses:
- * - no_listing_found: Could not find a listing page (may need more sessions)
+ * - no_portal_review: Could not find a bid portal (needs human review)
  * - auth_required: Site requires login to access listings
  * - captcha_blocked: Site has captcha we can't bypass
  */
@@ -24,6 +24,8 @@ const { Logger } = require('../shared/logger');
 const { appendActivityLog } = require('../shared/activityLog');
 const { newPage, delay, closeBrowser } = require('../shared/browser');
 const { createClient } = require('@supabase/supabase-js');
+const fs = require('fs');
+const path = require('path');
 
 const logger = new Logger('Stage:Navigation');
 
@@ -32,8 +34,37 @@ const supabase = createClient(
   process.env.SUPABASE_SERVICE_KEY
 );
 
+// Path to platforms config
+const PLATFORMS_CONFIG_PATH = path.join(__dirname, '..', 'config', 'platforms.json');
+
+/**
+ * Load platforms config from JSON file
+ */
+function loadPlatformsConfig() {
+  try {
+    const configData = fs.readFileSync(PLATFORMS_CONFIG_PATH, 'utf8');
+    return JSON.parse(configData);
+  } catch (error) {
+    logger.warn('Could not load platforms config, using defaults', { error: error.message });
+    return { platforms: [] };
+  }
+}
+
+/**
+ * Get live platforms from config
+ */
+function getLivePlatforms() {
+  const config = loadPlatformsConfig();
+  return config.platforms
+    .filter(p => p.live)
+    .map(p => ({ pattern: new RegExp(p.pattern, 'i'), name: p.name }));
+}
+
 // Max pages to visit per session (avoid detection)
 const MAX_PAGES_PER_SESSION = parseInt(process.env.MAX_PAGES_PER_SESSION) || 20;
+
+// Max total pages across all sessions before giving up
+const MAX_TOTAL_PAGES = parseInt(process.env.MAX_TOTAL_PAGES) || 60; // 3 sessions of 20
 
 // Keywords that suggest procurement/bid pages (PRIORITY ORDER)
 const PROCUREMENT_KEYWORDS = [
@@ -89,13 +120,8 @@ const DANGEROUS_PATTERNS = [
   /yahoo\.com/i
 ];
 
-// LIVE platforms - already working on NextBid servers, skip to testing
-const LIVE_PLATFORMS = [
-  { pattern: /caleprocure\.ca\.gov/i, name: 'CaleProcure' },
-  { pattern: /planetbids?\.com/i, name: 'PlanetBids' },
-  { pattern: /sam\.gov/i, name: 'SAM.gov' },
-  { pattern: /publicpurchase\.com/i, name: 'PublicPurchase' }
-];
+// LIVE platforms - loaded from config, skip to testing
+// Use getLivePlatforms() function to get current live platforms
 
 // Known procurement platforms - still need full discovery process
 const PROCUREMENT_PLATFORMS = [
@@ -250,7 +276,8 @@ function checkAuctionPlatform(url) {
  * Check if URL is a LIVE platform (already on NextBid servers - skip to testing)
  */
 function checkLivePlatform(url) {
-  for (const platform of LIVE_PLATFORMS) {
+  const livePlatforms = getLivePlatforms();
+  for (const platform of livePlatforms) {
     if (platform.pattern.test(url)) {
       return platform.name;
     }
@@ -410,8 +437,44 @@ async function run(source, workerId) {
     const existingRelatedUrls = parseRelatedUrls(source.related_urls);
     existingRelatedUrls.forEach(u => visitedUrls.add(u.url));
 
+    // Count previously visited pages (for total pages limit across sessions)
+    const previouslyVisitedCount = existingRelatedUrls.filter(u => u.visited === true).length;
+
     // Build the URL to start navigation from
     const startUrl = source.listing_url || `https://${source.domain}`;
+
+    // Check IMMEDIATELY if this is a LIVE platform - skip all navigation
+    const earlyLivePlatform = checkLivePlatform(startUrl);
+    if (earlyLivePlatform) {
+      logger.info('LIVE platform detected at start - skipping navigation, going to testing', {
+        platform: earlyLivePlatform,
+        url: startUrl,
+        sourceId: source.id
+      });
+
+      // Update source to in_testing and set platform
+      await updateStatus(source.id, 'in_testing', {
+        listing_url: startUrl,
+        platform_guess: earlyLivePlatform,
+        worker_id: null
+      });
+
+      await appendActivityLog(source.id, 'navigation', workerId, {
+        status: 'passed',
+        platform: earlyLivePlatform,
+        skippedToTesting: true,
+        message: `LIVE platform ${earlyLivePlatform} - skipped to testing`
+      });
+
+      const duration = Date.now() - startTime;
+      logger.info('Navigation complete', {
+        sourceId: source.id,
+        status: 'in_testing',
+        duration_ms: duration
+      });
+
+      return { success: true, status: 'in_testing', platform: earlyLivePlatform };
+    }
 
     page = await newPage();
 
@@ -420,8 +483,11 @@ async function run(source, workerId) {
     await waitAndScroll(page); // Scroll to load lazy content
     await delay(1000);
 
-    visitedUrls.add(startUrl);
-    pagesVisited++;
+    // Only count as new page if not previously visited
+    if (!visitedUrls.has(startUrl)) {
+      visitedUrls.add(startUrl);
+      pagesVisited++;
+    }
 
     let foundListingUrl = null;
     let foundPlatform = null;
@@ -607,7 +673,8 @@ async function run(source, workerId) {
       }
 
       const best = candidates[0];
-      logger.info('Following link', { text: best.text, href: best.href, score: best.score });
+      const isNewPage = !visitedUrls.has(best.href);
+      logger.info('Following link', { text: best.text, href: best.href, score: best.score, isNewPage });
 
       visitedUrls.add(best.href);
 
@@ -615,7 +682,10 @@ async function run(source, workerId) {
         await page.goto(best.href, { waitUntil: 'networkidle2', timeout: 30000 });
         await waitAndScroll(page); // Scroll to load lazy content
         await delay(1000);
-        pagesVisited++;
+        // Only count as new page if not previously visited
+        if (isNewPage) {
+          pagesVisited++;
+        }
       } catch (navError) {
         logger.warn('Navigation failed', { error: navError.message, url: best.href });
         continue;
@@ -786,7 +856,8 @@ async function run(source, workerId) {
       if (isExternalPlatform) {
         // Don't change listing_url - keep it pointing to their procurement info page
         // Check if the external platform is a LIVE one (already on NextBid servers)
-        const isLiveExternalPlatform = LIVE_PLATFORMS.some(p =>
+        const livePlatforms = getLivePlatforms();
+        const isLiveExternalPlatform = livePlatforms.some(p =>
           p.name.toLowerCase() === foundPlatform?.toLowerCase()
         );
 
@@ -863,22 +934,67 @@ async function run(source, workerId) {
       });
 
     } else if (pagesVisited >= MAX_PAGES_PER_SESSION) {
-      // Hit session limit - need more sessions
-      updateData.status = 'queued_navigation'; // Stay in queue for another session
-      updateData.error_message = `Session limit reached (${pagesVisited} pages). Will continue next session.`;
+      // Hit session limit - check if we've exceeded total pages limit
+      const totalPagesVisited = previouslyVisitedCount + pagesVisited;
 
-      logger.info('Session limit reached, will continue', {
+      if (totalPagesVisited >= MAX_TOTAL_PAGES) {
+        // Exceeded total pages limit - flag for human review
+        updateData.status = 'no_portal_review';
+        updateData.error_message = `NO PORTAL - Searched ${totalPagesVisited} total pages across ${Math.ceil(totalPagesVisited / MAX_PAGES_PER_SESSION)} sessions, no bid/RFP page found`;
+
+        // Save navigation stats in review_notes
+        const existingNotes = parseReviewNotes(source.review_notes);
+        existingNotes.navigation = {
+          navigated_at: new Date().toISOString(),
+          pages_visited: pagesVisited,
+          total_pages_visited: totalPagesVisited,
+          urls_discovered: discoveredUrls.length,
+          sessions_used: Math.ceil(totalPagesVisited / MAX_PAGES_PER_SESSION),
+          no_portal_found: true,
+          exceeded_total_limit: true
+        };
+        updateData.review_notes = JSON.stringify(existingNotes);
+
+        logger.info('Total pages limit exceeded - flagged for review', {
+          sourceId: source.id,
+          pagesVisited,
+          totalPagesVisited,
+          urlsDiscovered: discoveredUrls.length
+        });
+      } else {
+        // Still have sessions left - re-queue for another session
+        updateData.status = 'queued_navigation';
+        updateData.error_message = `Session ${Math.ceil(totalPagesVisited / MAX_PAGES_PER_SESSION)} complete (${totalPagesVisited}/${MAX_TOTAL_PAGES} pages). Will continue next session.`;
+
+        logger.info('Session limit reached, will continue', {
+          sourceId: source.id,
+          pagesVisited,
+          totalPagesVisited,
+          sessionsRemaining: Math.ceil((MAX_TOTAL_PAGES - totalPagesVisited) / MAX_PAGES_PER_SESSION),
+          urlsDiscovered: discoveredUrls.length
+        });
+      }
+
+    } else {
+      // Exhausted all options - flag for human review
+      updateData.status = 'no_portal_review';
+      updateData.error_message = `NO PORTAL - Searched ${pagesVisited} pages, found ${discoveredUrls.length} URLs, no bid/RFP page`;
+
+      // Save navigation stats in review_notes for the modal
+      const existingNotes = parseReviewNotes(source.review_notes);
+      existingNotes.navigation = {
+        navigated_at: new Date().toISOString(),
+        pages_visited: pagesVisited,
+        urls_discovered: discoveredUrls.length,
+        no_portal_found: true
+      };
+      updateData.review_notes = JSON.stringify(existingNotes);
+
+      logger.info('No portal found - flagged for review', {
         sourceId: source.id,
         pagesVisited,
         urlsDiscovered: discoveredUrls.length
       });
-
-    } else {
-      // Exhausted all options
-      updateData.status = 'no_listing_found';
-      updateData.error_message = 'Could not find listing page after exhaustive search';
-
-      logger.info('No listing found', { sourceId: source.id });
     }
 
     // Update the source

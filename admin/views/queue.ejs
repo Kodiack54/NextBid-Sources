@@ -432,6 +432,7 @@
                   'identity_mismatch': { label: 'Identity Mismatch', desc: 'Site does not match expected entity name' },
                   'unreachable': { label: 'Unreachable', desc: 'Cannot connect to site' },
                   'no_listing_found': { label: 'No Listings', desc: 'Could not find bid listings' },
+                  'no_portal_review': { label: 'NO PORTAL', desc: 'No bid portal found - needs human review' },
                   'error': { label: 'Error', desc: 'Something went wrong' }
                 };
                 const stage = stageDisplay[status] || { label: status, desc: '' };
@@ -442,7 +443,7 @@
                     <a href="#" class="source-link" onclick="viewSourceDetails('<%= source.id %>'); return false;" title="View source details">
                       <%= source.display_name || source.name || source.domain %>
                     </a>
-                    <span class="source-id" title="Click to copy source ID"><%= source.id.substring(0, 8) %></span>
+                    <div><span class="source-id" title="Click to copy source ID"><%= source.id.substring(0, 8).toUpperCase() %></span></div>
                   </div>
                 </td>
                 <td class="col-domain">
@@ -487,7 +488,7 @@
                   <% } %>
                 </td>
                 <td class="col-actions">
-                  <% const isFailed = ['auth_required', 'captcha_blocked', 'no_listing_found', 'pattern_unclear', 'extraction_failed', 'timeout', 'unreachable', 'error', 'needs_review', 'broken_page', 'identity_mismatch'].includes(status); %>
+                  <% const isFailed = ['auth_required', 'captcha_blocked', 'no_listing_found', 'no_portal_review', 'pattern_unclear', 'extraction_failed', 'timeout', 'unreachable', 'error', 'needs_review', 'broken_page', 'identity_mismatch'].includes(status); %>
                   <% if (isFailed) { %>
                     <button class="btn-rework" onclick="retrySource('<%= source.id %>')" title="Send back to queue">Rework</button>
                   <% } %>
@@ -496,6 +497,8 @@
                     <div class="actions-menu">
                       <button onclick="viewLogs('<%= source.id %>')">View Logs</button>
                       <button onclick="retrySource('<%= source.id %>')">Retry</button>
+                      <button onclick="markNoBidPortal('<%= source.id %>')">No Bid Portal</button>
+                      <button onclick="markNextBidder('<%= source.id %>')" style="color: #8b5cf6;">NextBidder</button>
                       <button class="danger" onclick="cancelSource('<%= source.id %>')">Cancel</button>
                     </div>
                   </div>
@@ -667,6 +670,80 @@
       }
     }
 
+    async function markNoBidPortal(sourceId) {
+      if (!confirm('Mark this source as having no public bid portal?')) return;
+
+      try {
+        const response = await fetch(`/sources/${sourceId}/status`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: 'no_bid_portal', error_message: 'No public bid portal found' })
+        });
+        const result = await response.json();
+        if (result.success) {
+          location.reload();
+        } else {
+          alert('Failed: ' + result.error);
+        }
+      } catch (error) {
+        alert('Error: ' + error.message);
+      }
+    }
+
+    async function markNextBidder(sourceId) {
+      if (!confirm('Move this source to NextBidder (auction/catalog site)?')) return;
+
+      try {
+        const response = await fetch(`/sources/${sourceId}/status`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: 'nextbidder', error_message: 'NEXTBIDDER - Auction/catalog site for NextBidder product' })
+        });
+        const result = await response.json();
+        if (result.success) {
+          location.reload();
+        } else {
+          alert('Failed: ' + result.error);
+        }
+      } catch (error) {
+        alert('Error: ' + error.message);
+      }
+    }
+
+    // Client-side search filtering for queue table
+    function filterQueueTable(query) {
+      const rows = document.querySelectorAll('.queue-table tbody tr');
+      const lowerQuery = query.toLowerCase();
+      let visibleCount = 0;
+
+      rows.forEach(row => {
+        if (row.querySelector('.empty-state')) return; // Skip empty state row
+
+        const name = row.querySelector('.source-name')?.textContent?.toLowerCase() || '';
+        const domain = row.querySelector('.domain-link')?.textContent?.toLowerCase() || '';
+        const sourceId = row.dataset.sourceId?.toLowerCase() || '';
+
+        if (name.includes(lowerQuery) || domain.includes(lowerQuery) || sourceId.includes(lowerQuery)) {
+          row.style.display = '';
+          visibleCount++;
+        } else {
+          row.style.display = 'none';
+        }
+      });
+    }
+
+    // Hook up search input for real-time filtering
+    const queueSearchInput = document.getElementById('queue-search');
+    if (queueSearchInput) {
+      queueSearchInput.addEventListener('input', function() {
+        filterQueueTable(this.value);
+      });
+      // Also filter on page load if there's a search value
+      if (queueSearchInput.value) {
+        filterQueueTable(queueSearchInput.value);
+      }
+    }
+
     // Auto-refresh table content every 10 seconds (no page blink)
     async function refreshTableContent() {
       try {
@@ -754,22 +831,25 @@
   <%- include('partials/supervisor-panel') %>
 
   <script>
-    // Hook up WebSocket handler for worker updates (after supervisor-panel partial is loaded)
+    // Hook up WebSocket handler for supervisor updates (after supervisor-panel partial is loaded)
+    // Note: supervisor-panel already handles workers_list, this just handles supervisor_update
     (function() {
-      const originalOnMessage = adminWs.onmessage;
+      const currentOnMessage = adminWs.onmessage;
       adminWs.onmessage = (event) => {
-        if (originalOnMessage) originalOnMessage(event);
+        if (currentOnMessage) currentOnMessage.call(adminWs, event);
         try {
           const data = JSON.parse(event.data);
-          if (data.type === 'workers_list' && typeof renderWorkerCards === 'function') {
-            renderWorkerCards(data.workers);
-          }
           if (data.type === 'supervisor_update') {
             supervisorState = { ...supervisorState, ...data.state };
             if (typeof updateSupervisorUI === 'function') updateSupervisorUI();
           }
         } catch (e) { console.error('WS message error:', e); }
       };
+
+      // Request workers on page load
+      if (adminWs.readyState === WebSocket.OPEN) {
+        adminWs.send(JSON.stringify({ type: 'get_workers' }));
+      }
     })();
   </script>
 

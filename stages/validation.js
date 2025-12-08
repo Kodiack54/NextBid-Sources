@@ -416,14 +416,19 @@ async function loadPage(page, url, timeout = 30000, cloudflareWaitMs = 15000) {
 
     logger.info('Loading page...', { url });
 
-    // Navigate and wait for network idle
+    // Navigate and wait for complete network silence (networkidle0)
+    // This helps with Cloudflare Turnstile which needs time to auto-pass
     const response = await page.goto(url, {
-      waitUntil: 'networkidle2',
+      waitUntil: 'networkidle0',
       timeout
     });
 
     result.loadTime = Date.now() - startTime;
     result.finalUrl = page.url();
+
+    // Extra wait for SPA/React sites that load content dynamically after network idle
+    // Sites like OpenGov with thousands of categories need more time to render
+    await randomDelay(3000, 5000);
 
     if (response) {
       result.statusCode = response.status();
@@ -436,6 +441,55 @@ async function loadPage(page, url, timeout = 30000, cloudflareWaitMs = 15000) {
         result.finalUrl = page.url();
         result.statusCode = 200;
         result.success = true;
+      }
+
+      // Check if still on Cloudflare challenge page ("Just a moment...")
+      // If so, try opening a new tab - the cookie may now be set
+      const pageTitle = await page.title().catch(() => '');
+      if (pageTitle.toLowerCase().includes('just a moment') || pageTitle.toLowerCase().includes('checking your browser')) {
+        logger.info('Cloudflare challenge detected, trying new tab trick...');
+
+        // Wait a bit for the challenge to set cookies (shorter wait)
+        await randomDelay(2000, 4000);
+
+        // Get the browser instance so we can create a new page (new tab)
+        // The Cloudflare cookie is set at the browser context level
+        const browser = page.browser();
+
+        // Create a new page (this is like opening a new tab)
+        logger.info('Opening new tab in same browser context...');
+        const newTab = await browser.newPage();
+
+        // Set the same user agent and headers on the new page
+        await newTab.setUserAgent(
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+        );
+        await newTab.setExtraHTTPHeaders({
+          'Accept-Language': 'en-US,en;q=0.9',
+          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8'
+        });
+
+        // Navigate in the new tab - it will have the Cloudflare cookies
+        logger.info('Navigating to URL in new tab...', { url });
+        await newTab.goto(url, { waitUntil: 'networkidle0', timeout: 15000 });
+
+        const newTabTitle = await newTab.title().catch(() => '');
+        logger.info('New tab title', { title: newTabTitle });
+
+        if (!newTabTitle.toLowerCase().includes('just a moment') && !newTabTitle.toLowerCase().includes('checking your browser')) {
+          // Success! Cloudflare passed in new tab
+          logger.info('Cloudflare bypassed via new tab!');
+          result.finalUrl = newTab.url();
+          result.statusCode = 200;
+          result.success = true;
+          result.newPage = newTab;  // Return the new page so caller can use it
+
+          // Close the old page that's stuck on Cloudflare
+          await page.close().catch(() => {});
+        } else {
+          // New tab also stuck, close it
+          await newTab.close().catch(() => {});
+        }
       }
 
       // Handle bot protection challenges (Cloudflare, etc.)
@@ -811,6 +865,12 @@ async function validateSite(url, options = {}) {
     const cloudflareWaitMs = isRework ? 30000 : 15000;
     const loadResult = await loadPage(page, url, timeout, cloudflareWaitMs);
 
+    // If Cloudflare bypass created a new page, use that instead
+    if (loadResult.newPage) {
+      logger.info('Switching to new page after Cloudflare bypass');
+      page = loadResult.newPage;
+    }
+
     // Check if blocked by Cloudflare/bot protection
     if (loadResult.cloudflareBlocked) {
       result.status = 'captcha_blocked';
@@ -978,6 +1038,54 @@ async function validateSite(url, options = {}) {
       }
     }
 
+    // Step 2.5: Check if redirected to login page (bot detection or auth required)
+    let currentUrl = page.url().toLowerCase();
+    let pageTitle = (await page.title()).toLowerCase();
+
+    // If we see a login page, wait a bit - some sites (like OpenGov) have SSO flows
+    // that redirect through login and eventually land on the public page
+    if (currentUrl.includes('/login') || currentUrl.includes('/signin') || currentUrl.includes('/sign-in') ||
+        (pageTitle === 'login' || pageTitle === 'sign in' || pageTitle === 'log in')) {
+
+      logger.info('Detected login page, waiting to see if SSO redirects...', { currentUrl });
+
+      // Wait up to 10 seconds for potential SSO redirect
+      for (let i = 0; i < 5; i++) {
+        await new Promise(r => setTimeout(r, 2000));
+        currentUrl = page.url().toLowerCase();
+        pageTitle = (await page.title()).toLowerCase();
+
+        // Check if we've left the login page
+        if (!currentUrl.includes('/login') && !currentUrl.includes('/signin') && !currentUrl.includes('/sign-in') &&
+            pageTitle !== 'login' && pageTitle !== 'sign in' && pageTitle !== 'log in') {
+          logger.info('SSO redirect completed, now on content page', { currentUrl });
+          break;
+        }
+      }
+
+      // Re-check after waiting
+      if (currentUrl.includes('/login') || currentUrl.includes('/signin') || currentUrl.includes('/sign-in') ||
+          (pageTitle === 'login' || pageTitle === 'sign in' || pageTitle === 'log in')) {
+        // Still on login page after waiting - this really does require auth
+        const knownPlatform = PLATFORM_PATTERNS.find(p => p.pattern.test(result.url));
+        if (knownPlatform) {
+          logger.info('Known platform stuck on login page after waiting', {
+            platform: knownPlatform.name,
+            finalUrl: currentUrl
+          });
+          result.status = 'auth_required';
+          result.error = `Stuck on login page (${knownPlatform.name} portal) - requires authentication`;
+          result.requiresVisibleBrowser = true;
+          return result;
+        } else {
+          result.status = 'auth_required';
+          result.error = 'Stuck on login page - site requires authentication';
+          logger.info('Validation result: AUTH_REQUIRED (login redirect)');
+          return result;
+        }
+      }
+    }
+
     // Step 3: Verify identity
     logger.info('Step 3: Verifying identity...');
     const identityResult = await verifyIdentity(page, expectedName);
@@ -1084,19 +1192,30 @@ async function run(source, workerId) {
     // Build the URL to validate
     const url = source.initial_url || `https://${source.domain}`;
 
-    // Check if this is a rework (was previously captcha_blocked or similar)
+    // Sites that ALWAYS need visible browser (aggressive bot detection)
+    const ALWAYS_VISIBLE_SITES = [
+      /opengov\.com/i,
+      /bonfire/i
+    ];
+    const needsVisibleBrowser = ALWAYS_VISIBLE_SITES.some(pattern => pattern.test(url));
+
+    // Check if this is a rework (was previously captcha_blocked, login redirect, or similar)
     // If so, use visible Chrome and longer waits to try to get past bot protection
     const errorMsg = source.error_message?.toLowerCase() || '';
-    const isRework = errorMsg.includes('cloudflare') ||
+    const isRework = needsVisibleBrowser ||
+                     errorMsg.includes('cloudflare') ||
                      errorMsg.includes('captcha') ||
                      errorMsg.includes('bot protection') ||
                      errorMsg.includes('forbidden') ||
                      errorMsg.includes('403') ||
-                     errorMsg.includes('blocked');
+                     errorMsg.includes('blocked') ||
+                     errorMsg.includes('login') ||
+                     errorMsg.includes('visible browser');
 
     if (isRework) {
-      logger.info('Rework detected - using visible Chrome for bot protection bypass', {
+      logger.info('Using visible Chrome', {
         sourceId: source.id,
+        reason: needsVisibleBrowser ? 'Site requires visible browser' : 'Rework from previous error',
         previousError: source.error_message
       });
     }
@@ -1158,7 +1277,10 @@ async function run(source, workerId) {
         const originalDomain = source.domain;
         const finalDomain = new URL(result.url).hostname.replace(/^www\./, '');
 
-        if (finalDomain !== originalDomain && !originalDomain.includes(finalDomain) && !finalDomain.includes(originalDomain)) {
+        // Don't update domain for multi-tenant platforms (domain contains path like planetbids.com/portal/123)
+        const isMultiTenantDomain = originalDomain.includes('/');
+
+        if (!isMultiTenantDomain && finalDomain !== originalDomain && !originalDomain.includes(finalDomain) && !finalDomain.includes(originalDomain)) {
           // Domain changed (e.g., co.santa-cruz.ca.us -> santacruzcountyca.gov)
           updateData.domain = finalDomain;
           logger.info('Domain updated due to redirect', {
@@ -1194,9 +1316,12 @@ async function run(source, workerId) {
 
     // Store validation details in review_notes
     // Flag sources that need visible browser for bot protection bypass
-    const needsVisibleBrowser = result.status === 'captcha_blocked' ||
-                                 (result.error && (result.error.toLowerCase().includes('forbidden') ||
-                                                   result.error.toLowerCase().includes('403')));
+    const flagVisibleBrowser = result.status === 'captcha_blocked' ||
+                                result.status === 'auth_required' ||
+                                needsVisibleBrowser ||
+                                (result.error && (result.error.toLowerCase().includes('forbidden') ||
+                                                  result.error.toLowerCase().includes('403') ||
+                                                  result.error.toLowerCase().includes('login')));
 
     updateData.review_notes = JSON.stringify({
       validated_at: result.validatedAt,
@@ -1206,7 +1331,7 @@ async function run(source, workerId) {
       broken_path: result.brokenPath,
       identity_verification: result.identityVerification,
       reachable: result.reachable,
-      requires_visible_browser: needsVisibleBrowser || undefined,
+      requires_visible_browser: flagVisibleBrowser || undefined,
       // Store platform in navigation object so dashboard CSS can find it
       navigation: detectedPlatform ? { platform: detectedPlatform } : undefined
     });

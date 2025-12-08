@@ -11,7 +11,7 @@ require('dotenv').config();
 const express = require('express');
 const expressWs = require('express-ws');
 const path = require('path');
-const { spawn } = require('child_process');
+const { spawn, execSync } = require('child_process');
 const { Logger } = require('../shared/logger');
 const { from } = require('../shared/nbs-db');  // Uses nextsource_ prefix
 const supervisor = require('../worker/supervisor');
@@ -408,6 +408,39 @@ app.post('/api/workers/:workerId/watch', (req, res) => {
 });
 
 /**
+ * Kill any process listening on the given port (Windows)
+ */
+function killProcessOnPort(port) {
+  if (process.platform !== 'win32') return;
+
+  try {
+    // Find PID using netstat
+    const result = execSync(`netstat -ano | findstr :${port} | findstr LISTENING`, { encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'] });
+    const lines = result.trim().split('\n');
+    const pids = new Set();
+
+    for (const line of lines) {
+      const parts = line.trim().split(/\s+/);
+      const pid = parts[parts.length - 1];
+      if (pid && /^\d+$/.test(pid) && pid !== '0') {
+        pids.add(pid);
+      }
+    }
+
+    for (const pid of pids) {
+      logger.info('Killing process on port', { port, pid });
+      try {
+        execSync(`taskkill /PID ${pid} /T /F`, { stdio: 'ignore' });
+      } catch (e) {
+        // Process may have already exited
+      }
+    }
+  } catch (e) {
+    // No process found on port, that's fine
+  }
+}
+
+/**
  * Helper function to spawn a worker process
  */
 function spawnWorker(workerId) {
@@ -417,11 +450,22 @@ function spawnWorker(workerId) {
     return null;
   }
 
-  // Kill existing process if any
+  // First, kill any process on this worker's port (handles orphaned workers)
+  killProcessOnPort(port);
+
+  // Kill tracked process if any
   const existingProcess = workerProcesses.get(workerId);
   if (existingProcess) {
     logger.info('Killing existing worker process', { workerId, pid: existingProcess.pid });
-    existingProcess.kill('SIGTERM');
+    try {
+      if (process.platform === 'win32') {
+        execSync(`taskkill /PID ${existingProcess.pid} /T /F`, { stdio: 'ignore' });
+      } else {
+        existingProcess.kill('SIGKILL');
+      }
+    } catch (e) {
+      logger.warn('Failed to kill existing process', { workerId, pid: existingProcess.pid, error: e.message });
+    }
     workerProcesses.delete(workerId);
   }
 
@@ -547,11 +591,12 @@ app.get('/queue', async (req, res) => {
   try {
     const category = req.query.category || 'all';
     const workerStatus = req.query.status || 'all';
+    const searchQuery = req.query.search || '';
 
     // Worker statuses - sources actively queued or being processed
     // queued_* statuses = user clicked "Add to Queue" for that stage
     const activeStatuses = ['queued', 'queued_navigation', 'queued_learning', 'queued_extraction', 'claimed', 'validating', 'navigating', 'learning', 'extracting'];
-    const failedStatuses = ['auth_required', 'needs_auth', 'captcha_blocked', 'no_listing_found', 'pattern_unclear', 'extraction_failed', 'timeout', 'unreachable', 'broken_page', 'pending_duplicate', 'related_domain', 'identity_mismatch', 'error', 'needs_review'];
+    const failedStatuses = ['auth_required', 'needs_auth', 'captcha_blocked', 'no_listing_found', 'no_portal_review', 'pattern_unclear', 'extraction_failed', 'timeout', 'unreachable', 'broken_page', 'pending_duplicate', 'related_domain', 'identity_mismatch', 'error', 'needs_review'];
     const allQueueStatuses = [...activeStatuses, ...failedStatuses];
 
     // Query candidate_sources directly
@@ -584,6 +629,17 @@ app.get('/queue', async (req, res) => {
     if (category !== 'all' && categoryMap[category]) {
       queuedSources = queuedSources.filter(s =>
         categoryMap[category].includes(s.platform_guess)
+      );
+    }
+
+    // Filter by search query
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase();
+      queuedSources = queuedSources.filter(s =>
+        (s.display_name && s.display_name.toLowerCase().includes(query)) ||
+        (s.domain && s.domain.toLowerCase().includes(query)) ||
+        (s.initial_url && s.initial_url.toLowerCase().includes(query)) ||
+        (s.id && s.id.toLowerCase().includes(query))
       );
     }
 
@@ -714,7 +770,8 @@ app.get('/queue', async (req, res) => {
       workerCount: workers.size,  // WebSocket connected workers (shown in header)
       activeWorkerCount: activeWorkerIds.size,  // Workers currently processing sources
       processingNow,  // Sources currently being processed
-      queueCount: allQueued.length
+      queueCount: allQueued.length,
+      searchQuery
     });
   } catch (error) {
     logger.error('Queue error', { error: error.message });
@@ -765,19 +822,72 @@ app.post('/sources/import', async (req, res) => {
       return res.status(400).json({ error: 'Domains array required' });
     }
 
-    const sources = domains.map(item => {
-      const domain = typeof item === 'string'
-        ? item.replace(/^https?:\/\//, '').replace(/\/.*$/, '')
-        : item.domain.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+    // Multi-tenant platforms where we need to preserve the path for uniqueness
+    const multiTenantPatterns = [
+      { pattern: /(?:vendors\.)?planetbids\.com\/portal\/(\d+)/, extract: (url, match) => `planetbids.com/portal/${match[1]}`, portalId: (match) => match[1] },
+      { pattern: /bidnet\.com\/.*?\/(\d+)/, extract: (url, match) => `bidnet.com/${match[1]}`, portalId: (match) => match[1] }
+    ];
 
-      const displayName = typeof item === 'object' ? (item.display_name || domain) : domain;
+    // Load platforms config for detection
+    let platformsConfig = { platforms: [] };
+    try {
+      const configData = fs.readFileSync(PLATFORMS_CONFIG_PATH, 'utf8');
+      platformsConfig = JSON.parse(configData);
+    } catch (e) { /* ignore */ }
+
+    const sources = domains.map(item => {
+      const rawUrl = typeof item === 'string' ? item : (item.url || item.domain);
+      const cleanUrl = rawUrl.replace(/^https?:\/\//, '');
+
+      // Check if this is a multi-tenant platform
+      let domain = cleanUrl.replace(/\/.*$/, ''); // Default: just domain
+      let initial_url = rawUrl.startsWith('http') ? rawUrl : `https://${rawUrl}`;
+      let portalId = null;
+
+      for (const mt of multiTenantPatterns) {
+        const match = cleanUrl.match(mt.pattern);
+        if (match) {
+          domain = mt.extract(cleanUrl, match);
+          portalId = mt.portalId(match);
+          break;
+        }
+      }
+
+      // Detect platform from URL
+      let detectedPlatform = null;
+      let isLivePlatform = false;
+      for (const platform of platformsConfig.platforms) {
+        const regex = new RegExp(platform.pattern, 'i');
+        if (regex.test(cleanUrl)) {
+          detectedPlatform = platform.name;
+          isLivePlatform = platform.live;
+          break;
+        }
+      }
+
+      const displayName = typeof item === 'object' ? (item.display_name || item.name || domain) : domain;
+      const product = typeof item === 'object' ? (item.product || 'NextBid') : 'NextBid';
+      const isNextBidder = product === 'NextBidder';
+
+      // Determine status based on product and platform
+      let status = 'new';
+      if (isNextBidder) {
+        status = 'nextbidder'; // NextBidder pipeline
+      } else if (isLivePlatform) {
+        status = 'in_testing';
+      }
+
+      // Store product in review_notes until we add product column
+      const reviewNotes = { product };
 
       return {
         domain,
+        initial_url,
         display_name: displayName,
         name: displayName,
-        platform_guess: typeof item === 'object' ? (item.platform_guess || 'Unknown') : 'Unknown',
-        status: 'new',
+        platform_guess: detectedPlatform || (typeof item === 'object' ? (item.platform_guess || 'Unknown') : 'Unknown'),
+        status,
+        review_notes: JSON.stringify(reviewNotes),
         created_at: new Date().toISOString()
       };
     });
@@ -852,23 +962,27 @@ app.post('/sources/:sourceId/queue', async (req, res) => {
 app.post('/sources/:sourceId/status', async (req, res) => {
   try {
     const { sourceId } = req.params;
-    const { status } = req.body;
+    const { status, error_message } = req.body;
 
     const validStatuses = [
       'new', 'queued', 'authenticating', 'authenticated', 'rejected',
       'navigating', 'discovery_found', 'needs_review', 'learning',
-      'extracting', 'in_testing', 'ready', 'deployed'
+      'extracting', 'in_testing', 'ready', 'deployed',
+      'no_bid_portal', 'archived', 'merged', 'nextbidder'
     ];
 
     if (!validStatuses.includes(status)) {
       return res.status(400).json({ error: `Invalid status. Must be one of: ${validStatuses.join(', ')}` });
     }
 
+    const updateData = {
+      status,
+      updated_at: new Date().toISOString()
+    };
+    if (error_message !== undefined) updateData.error_message = error_message;
+
     const { error } = await from('nextsource_candidate_sources')
-      .update({
-        status,
-        updated_at: new Date().toISOString()
-      })
+      .update(updateData)
       .eq('id', sourceId);
 
     if (error) throw error;
@@ -945,6 +1059,215 @@ app.post('/sources/:sourceId/rework', async (req, res) => {
 });
 
 /**
+ * Search active sources (for merge feature)
+ */
+app.get('/api/sources/search-active', async (req, res) => {
+  try {
+    const { q, exclude } = req.query;
+    if (!q || q.length < 2) {
+      return res.json([]);
+    }
+
+    // Search for active sources (not archived, not merged)
+    // Use neq instead of not...in for simpler/more reliable filtering
+    let query = from('nextsource_candidate_sources')
+      .select('id, name, display_name, domain, status')
+      .neq('status', 'archived')
+      .neq('status', 'merged')
+      .or(`name.ilike.%${q}%,display_name.ilike.%${q}%,domain.ilike.%${q}%`)
+      .limit(20);
+
+    // Exclude the source being merged (don't show itself)
+    if (exclude) {
+      query = query.neq('id', exclude);
+    }
+
+    const { data, error } = await query;
+
+    if (error) throw error;
+
+    logger.info('Search active sources', { query: q, exclude, resultsCount: data?.length || 0 });
+    res.json(data || []);
+  } catch (error) {
+    logger.error('Search active sources error', { error: error.message });
+    res.status(500).json({ error: error.message });
+  }
+});
+
+/**
+ * Merge an archived source into an active source
+ */
+app.post('/api/sources/merge', async (req, res) => {
+  try {
+    const { archivedSourceId, targetSourceId, archivedSourceUrl } = req.body;
+
+    if (!archivedSourceId || !targetSourceId) {
+      return res.status(400).json({ error: 'Missing required fields' });
+    }
+
+    // Get the target source's current related_urls
+    const { data: targetSource, error: fetchError } = await from('nextsource_candidate_sources')
+      .select('related_urls')
+      .eq('id', targetSourceId)
+      .single();
+
+    if (fetchError) throw fetchError;
+
+    // Parse existing related_urls or start with empty array
+    let relatedUrls = [];
+    if (targetSource?.related_urls) {
+      try {
+        relatedUrls = typeof targetSource.related_urls === 'string'
+          ? JSON.parse(targetSource.related_urls)
+          : targetSource.related_urls;
+      } catch (e) {
+        relatedUrls = [];
+      }
+    }
+
+    // Add the merged source's URL
+    if (archivedSourceUrl) {
+      relatedUrls.push({
+        url: archivedSourceUrl,
+        type: 'merged',
+        merged_from: archivedSourceId,
+        merged_at: new Date().toISOString()
+      });
+    }
+
+    // Update the target source with the new related_url
+    const { error: updateTargetError } = await from('nextsource_candidate_sources')
+      .update({
+        related_urls: JSON.stringify(relatedUrls),
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', targetSourceId);
+
+    if (updateTargetError) throw updateTargetError;
+
+    // Mark the archived source as merged (use error_message to track target, not a separate column)
+    const { data: targetInfo } = await from('nextsource_candidate_sources')
+      .select('display_name, domain')
+      .eq('id', targetSourceId)
+      .single();
+
+    const { error: updateArchivedError } = await from('nextsource_candidate_sources')
+      .update({
+        status: 'merged',
+        error_message: `Merged into: ${targetInfo?.display_name || targetInfo?.domain || targetSourceId}`,
+        worker_id: null,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', archivedSourceId);
+
+    if (updateArchivedError) throw updateArchivedError;
+
+    logger.info('Source merged', { archivedSourceId, targetSourceId });
+    res.json({ success: true, message: 'Source merged successfully' });
+  } catch (error) {
+    logger.error('Merge sources error', { error: error.message });
+    res.status(500).json({ error: error.message });
+  }
+});
+
+/**
+ * Archive a source
+ */
+app.post('/sources/:sourceId/archive', async (req, res) => {
+  try {
+    const { sourceId } = req.params;
+
+    const { error } = await from('nextsource_candidate_sources')
+      .update({
+        status: 'archived',
+        worker_id: null,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', sourceId);
+
+    if (error) throw error;
+
+    logger.info('Source archived', { sourceId });
+    res.json({ success: true, message: 'Source archived' });
+  } catch (error) {
+    logger.error('Archive source error', { error: error.message });
+    res.status(500).json({ error: error.message });
+  }
+});
+
+/**
+ * Set portal/platform and move to testing
+ * For manually assigning a portal when automated detection fails
+ */
+app.post('/sources/:sourceId/set-portal', async (req, res) => {
+  try {
+    const { sourceId } = req.params;
+    const { platform, listing_url } = req.body;
+
+    if (!platform || !listing_url) {
+      return res.status(400).json({ error: 'Platform and listing_url are required' });
+    }
+
+    // Build review_notes with navigation info
+    const reviewNotes = {
+      navigation: {
+        platform: platform,
+        listing_url: listing_url,
+        manually_set: true,
+        set_at: new Date().toISOString()
+      }
+    };
+
+    const { error } = await from('nextsource_candidate_sources')
+      .update({
+        status: 'in_testing',
+        platform_guess: platform,
+        listing_url: listing_url,
+        worker_id: null,
+        error_message: null,
+        review_notes: JSON.stringify(reviewNotes),
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', sourceId);
+
+    if (error) throw error;
+
+    logger.info('Source portal set manually', { sourceId, platform, listing_url });
+    res.json({ success: true, message: 'Portal set and moved to testing' });
+  } catch (error) {
+    logger.error('Set portal error', { error: error.message });
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Update source (save without retry)
+app.post('/sources/:sourceId/update', async (req, res) => {
+  try {
+    const { sourceId } = req.params;
+    const { display_name, domain, initial_url, status, listing_url } = req.body;
+
+    const updateData = { updated_at: new Date().toISOString() };
+    if (display_name) updateData.display_name = display_name;
+    if (domain) updateData.domain = domain;
+    if (initial_url) updateData.initial_url = initial_url;
+    if (status) updateData.status = status;
+    if (listing_url) updateData.listing_url = listing_url;
+
+    const { error } = await from('nextsource_candidate_sources')
+      .update(updateData)
+      .eq('id', sourceId);
+
+    if (error) throw error;
+
+    logger.info('Source updated', { sourceId, updates: Object.keys(updateData) });
+    res.json({ success: true, message: 'Source updated' });
+  } catch (error) {
+    logger.error('Update source error', { error: error.message });
+    res.status(500).json({ error: error.message });
+  }
+});
+
+/**
  * Delete a source
  */
 app.delete('/sources/:sourceId', async (req, res) => {
@@ -1002,7 +1325,7 @@ app.put('/sources/:sourceId', async (req, res) => {
 app.post('/sources/:sourceId/update-and-retry', async (req, res) => {
   try {
     const { sourceId } = req.params;
-    const { domain, initial_url } = req.body;
+    const { domain, initial_url, display_name } = req.body;
 
     // Check for duplicate initial_url before updating
     if (initial_url) {
@@ -1027,7 +1350,11 @@ app.post('/sources/:sourceId/update-and-retry', async (req, res) => {
           .single();
 
         // Add this source's info to existing source's related_urls
-        const existingRelated = existingSource.related_urls || [];
+        let existingRelated = existingSource.related_urls || [];
+        if (typeof existingRelated === 'string') {
+          try { existingRelated = JSON.parse(existingRelated); } catch(e) { existingRelated = []; }
+        }
+        if (!Array.isArray(existingRelated)) existingRelated = [];
         existingRelated.push({
           domain: currentSource?.domain || domain,
           initial_url: currentSource?.initial_url,
@@ -1080,7 +1407,11 @@ app.post('/sources/:sourceId/update-and-retry', async (req, res) => {
           .eq('id', sourceId)
           .single();
 
-        const existingRelated = existingByListing.related_urls || [];
+        let existingRelated = existingByListing.related_urls || [];
+        if (typeof existingRelated === 'string') {
+          try { existingRelated = JSON.parse(existingRelated); } catch(e) { existingRelated = []; }
+        }
+        if (!Array.isArray(existingRelated)) existingRelated = [];
         existingRelated.push({
           domain: currentSource?.domain || domain,
           initial_url: currentSource?.initial_url,
@@ -1123,6 +1454,7 @@ app.post('/sources/:sourceId/update-and-retry', async (req, res) => {
 
     if (domain !== undefined) updates.domain = domain;
     if (initial_url !== undefined) updates.initial_url = initial_url;
+    if (display_name !== undefined) updates.display_name = display_name;
 
     const { data, error } = await from('nextsource_candidate_sources')
       .update(updates)
@@ -1131,7 +1463,7 @@ app.post('/sources/:sourceId/update-and-retry', async (req, res) => {
 
     if (error) throw error;
 
-    logger.info('Source updated and sent back to queue', { sourceId, domain, initial_url });
+    logger.info('Source updated and sent back to queue', { sourceId, domain, initial_url, display_name });
     res.json({ success: true, message: 'Source updated and queued for retry', source: data[0] });
   } catch (error) {
     logger.error('Update and retry source error', { error: error.message });
@@ -1532,6 +1864,123 @@ app.get('/api/logs/dates', (req, res) => {
   }
 });
 
+// ============================================
+// Platforms API - Manage live/known platforms
+// ============================================
+
+const PLATFORMS_CONFIG_PATH = path.join(__dirname, '..', 'config', 'platforms.json');
+
+/**
+ * Get platforms config with source counts
+ */
+app.get('/api/platforms', async (req, res) => {
+  try {
+    // Read platforms config
+    const configData = fs.readFileSync(PLATFORMS_CONFIG_PATH, 'utf8');
+    const config = JSON.parse(configData);
+
+    // Get all sources with listing_url to count by platform
+    const { data: allSources, error } = await supabase
+      .from('nextsource_candidate_sources')
+      .select('listing_url, initial_url');
+
+    if (error) throw error;
+
+    // Count sources for each platform by matching listing_url against pattern
+    const platformsWithCounts = config.platforms.map(platform => {
+      const regex = new RegExp(platform.pattern, 'i');
+      const count = allSources.filter(s => {
+        const url = s.listing_url || s.initial_url || '';
+        return regex.test(url);
+      }).length;
+
+      return {
+        ...platform,
+        sourceCount: count
+      };
+    });
+
+    res.json({ platforms: platformsWithCounts });
+  } catch (error) {
+    console.error('Error loading platforms:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+/**
+ * Toggle platform live status and move sources to testing
+ */
+app.post('/api/platforms/toggle', async (req, res) => {
+  try {
+    const { name, live } = req.body;
+
+    if (!name) {
+      return res.status(400).json({ error: 'Platform name required' });
+    }
+
+    // Read current config
+    const configData = fs.readFileSync(PLATFORMS_CONFIG_PATH, 'utf8');
+    const config = JSON.parse(configData);
+
+    // Find and update the platform
+    const platformIndex = config.platforms.findIndex(p => p.name === name);
+    if (platformIndex === -1) {
+      return res.status(404).json({ error: 'Platform not found' });
+    }
+
+    config.platforms[platformIndex].live = live;
+
+    // Save updated config
+    fs.writeFileSync(PLATFORMS_CONFIG_PATH, JSON.stringify(config, null, 2));
+
+    let movedCount = 0;
+
+    // If marking as live, move all matching sources to in_testing
+    if (live) {
+      const pattern = config.platforms[platformIndex].pattern;
+      const platformNameLower = name.toLowerCase();
+
+      // Find sources with this platform that are in navigated status
+      const { data: sources, error: fetchError } = await supabase
+        .from('nextsource_candidate_sources')
+        .select('id, listing_url, initial_url')
+        .eq('status', 'navigated');
+
+      if (!fetchError && sources) {
+        // Filter sources that match the platform pattern
+        const regex = new RegExp(pattern, 'i');
+        const matchingSources = sources.filter(s =>
+          regex.test(s.listing_url || '') || regex.test(s.initial_url || '')
+        );
+
+        // Update each matching source to in_testing
+        for (const source of matchingSources) {
+          const { error: updateError } = await supabase
+            .from('nextsource_candidate_sources')
+            .update({
+              status: 'in_testing',
+              updated_at: new Date().toISOString()
+            })
+            .eq('id', source.id);
+
+          if (!updateError) {
+            movedCount++;
+          }
+        }
+      }
+    }
+
+    res.json({
+      success: true,
+      message: `Platform ${name} is now ${live ? 'LIVE' : 'not live'}`,
+      movedCount
+    });
+  } catch (error) {
+    console.error('Error toggling platform:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 /**
  * Broadcast supervisor state update to all admin clients
  */
@@ -1656,17 +2105,20 @@ app.get('/sources', async (req, res) => {
     const pendingStatuses = ['queued', 'queued_navigation', 'queued_learning', 'queued_extraction', 'validating', 'navigating', 'learning', 'extracting'];
 
     if (status === 'all') {
-      // Exclude merged/archived AND failed sources from "All" view
+      // Exclude merged/archived/no_bid_portal/nextbidder AND failed sources from "All" view
       // Failed sources are visible in the "Failed" tab
       filteredSources = filteredSources.filter(s => {
         const st = (s.status || '').toLowerCase();
-        return st !== 'merged' && !failureStatuses.includes(st);
+        return st !== 'merged' && st !== 'archived' && st !== 'no_bid_portal' && st !== 'nextbidder' && !failureStatuses.includes(st);
       });
+    } else if (status === 'nextbidder') {
+      // NextBidder sources - auction/catalog sites for NextBidder product
+      filteredSources = filteredSources.filter(s => s.status === 'nextbidder');
     } else if (status === 'archived') {
-      // Archived = merged sources AND archived (competitors, etc.)
+      // Archived = merged sources, archived (competitors), and no_bid_portal
       filteredSources = filteredSources.filter(s => {
         const st = (s.status || '').toLowerCase();
-        return st === 'merged' || st === 'archived';
+        return st === 'merged' || st === 'archived' || st === 'no_bid_portal';
       });
     } else if (status === 'failed') {
       // Failed = any failure status
@@ -1706,8 +2158,11 @@ app.get('/sources', async (req, res) => {
       deployed: sourcesInCategory.filter(s => s.status === 'deployed').length,
       // Failed = all failure statuses combined
       failed: sourcesInCategory.filter(s => failureStatuses.includes((s.status || '').toLowerCase())).length,
-      // Archive (merged + archived)
-      archived: sourcesInCategory.filter(s => s.status === 'merged' || s.status === 'archived').length
+      // Archive (merged + archived + no_bid_portal)
+      archived: sourcesInCategory.filter(s => s.status === 'merged' || s.status === 'archived' || s.status === 'no_bid_portal').length,
+      no_bid_portal: sourcesInCategory.filter(s => s.status === 'no_bid_portal').length,
+      // NextBidder sources
+      nextbidder: sourcesInCategory.filter(s => s.status === 'nextbidder').length
     };
 
     // Category counts

@@ -59,6 +59,12 @@
       background: rgba(220, 38, 38, 0.1);
       border-left: 3px solid #dc2626;
     }
+    .source-item-header {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
     .source-item-name {
       font-weight: 500;
       color: #e4e4e7;
@@ -72,8 +78,54 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
+    .source-item-portal {
+      font-size: 0.75rem;
+      color: #9ca3af;
+      margin-top: 0.15rem;
+      font-family: monospace;
+    }
     .source-item-status {
       margin-top: 0.25rem;
+    }
+    .platform-badge {
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .platform-planetbids {
+      background: #3b82f6;
+      color: white;
+    }
+    .platform-caleprocure {
+      background: #f59e0b;
+      color: white;
+    }
+    .platform-samgov {
+      background: #10b981;
+      color: white;
+    }
+    .platform-publicpurchase {
+      background: #8b5cf6;
+      color: white;
+    }
+    .platform-bidnet {
+      background: #ec4899;
+      color: white;
+    }
+    .platform-opengov {
+      background: #14b8a6;
+      color: white;
+    }
+    .platform-bonfire {
+      background: #f97316;
+      color: white;
+    }
+    .platform-ionwave {
+      background: #6366f1;
+      color: white;
     }
 
     /* Main Content */
@@ -334,8 +386,31 @@
               <div class="source-item <%= selectedSource && selectedSource.id === source.id ? 'active' : '' %>"
                    onclick="selectSource('<%= source.id %>')"
                    data-source-id="<%= source.id %>">
-                <div class="source-item-name"><%= source.source_name %></div>
-                <div class="source-item-url"><%= source.listing_url || source.url %></div>
+                <div class="source-item-header">
+                  <div class="source-item-name"><%= source.display_name || source.source_name %></div>
+                  <%
+                    // Detect portal from listing_url
+                    let portalName = null;
+                    let portalClass = '';
+                    const listingUrl = source.listing_url || '';
+                    if (/planetbids?\.com/i.test(listingUrl)) { portalName = 'PlanetBids'; portalClass = 'platform-planetbids'; }
+                    else if (/publicpurchase\.com/i.test(listingUrl)) { portalName = 'PublicPurchase'; portalClass = 'platform-publicpurchase'; }
+                    else if (/caleprocure\.ca\.gov/i.test(listingUrl)) { portalName = 'CaleProcure'; portalClass = 'platform-caleprocure'; }
+                    else if (/sam\.gov/i.test(listingUrl)) { portalName = 'SAM.gov'; portalClass = 'platform-samgov'; }
+                    else if (/bidnet/i.test(listingUrl)) { portalName = 'BidNet'; portalClass = 'platform-bidnet'; }
+                    else if (/opengov\.com/i.test(listingUrl)) { portalName = 'OpenGov'; portalClass = 'platform-opengov'; }
+                    else if (/bonfire/i.test(listingUrl)) { portalName = 'Bonfire'; portalClass = 'platform-bonfire'; }
+                  %>
+                  <% if (portalName) { %>
+                    <span class="platform-badge <%= portalClass %>"><%= portalName %></span>
+                  <% } else if (source.platform_guess && source.platform_guess !== 'Unknown') { %>
+                    <span class="platform-badge platform-<%= source.platform_guess.toLowerCase().replace(/[^a-z]/g, '') %>"><%= source.platform_guess %></span>
+                  <% } %>
+                </div>
+                <div class="source-item-url"><%= source.initial_url || source.listing_url || source.domain %></div>
+                <% if (source.portal_id) { %>
+                  <div class="source-item-portal">Portal: <%= source.portal_id %></div>
+                <% } %>
                 <div class="source-item-status">
                   <span class="status-badge status-<%= source.test_status || 'pending' %>">
                     <%= source.test_status || 'pending' %>
@@ -616,6 +691,97 @@
     function runAllTests() {
       alert('Running all tests... This feature will test all pending sources sequentially.');
       // TODO: Implement batch testing
+    }
+
+    // Platforms dropdown
+    let platformsLoaded = false;
+
+    function togglePlatformsDropdown() {
+      const menu = document.getElementById('platforms-menu');
+      menu.classList.toggle('show');
+
+      if (!platformsLoaded && menu.classList.contains('show')) {
+        loadPlatforms();
+      }
+    }
+
+    // Close dropdown when clicking outside
+    document.addEventListener('click', function(e) {
+      const dropdown = document.querySelector('.platforms-dropdown');
+      const menu = document.getElementById('platforms-menu');
+      if (dropdown && menu && !dropdown.contains(e.target)) {
+        menu.classList.remove('show');
+      }
+    });
+
+    async function loadPlatforms() {
+      const list = document.getElementById('platforms-list');
+      list.innerHTML = '<div style="padding: 1rem; color: #9ca3af;">Loading...</div>';
+
+      try {
+        const response = await fetch('/api/platforms');
+        const data = await response.json();
+
+        list.innerHTML = '';
+        data.platforms.forEach(platform => {
+          const item = document.createElement('div');
+          item.className = 'platform-item' + (platform.live ? ' live' : '');
+          item.innerHTML = `
+            <input type="checkbox" class="platform-checkbox"
+                   ${platform.live ? 'checked' : ''}
+                   onchange="togglePlatform('${platform.name}', this.checked)">
+            <span class="platform-name">${platform.name}</span>
+            <span class="platform-count">${platform.sourceCount || 0} sources</span>
+          `;
+          list.appendChild(item);
+        });
+        platformsLoaded = true;
+      } catch (error) {
+        list.innerHTML = '<div style="padding: 1rem; color: #ef4444;">Failed to load platforms</div>';
+      }
+    }
+
+    async function togglePlatform(platformName, isLive) {
+      try {
+        const response = await fetch('/api/platforms/toggle', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: platformName, live: isLive })
+        });
+        const result = await response.json();
+
+        if (result.success) {
+          // Update UI
+          const items = document.querySelectorAll('.platform-item');
+          items.forEach(item => {
+            if (item.querySelector('.platform-name').textContent === platformName) {
+              if (isLive) {
+                item.classList.add('live');
+              } else {
+                item.classList.remove('live');
+              }
+            }
+          });
+
+          // Show notification
+          if (result.movedCount > 0) {
+            alert(`${platformName} is now ${isLive ? 'LIVE' : 'not live'}.\n${result.movedCount} sources moved to testing.`);
+            // Refresh the page to show newly added sources
+            if (isLive) {
+              location.reload();
+            }
+          }
+        } else {
+          alert('Failed to update platform: ' + result.error);
+          // Revert checkbox
+          platformsLoaded = false;
+          loadPlatforms();
+        }
+      } catch (error) {
+        alert('Error: ' + error.message);
+        platformsLoaded = false;
+        loadPlatforms();
+      }
     }
   </script>
 </body>

@@ -1398,53 +1398,59 @@ document.addEventListener('mouseup', () => {
 // WebSocket Event Listeners for Worker Updates
 // ============================================
 (function setupWorkerWebSocketListeners() {
-  // Wait for adminWS to be available
+  // Wait for adminWs to be available (lowercase 's' - matches queue.ejs)
   const checkWS = setInterval(() => {
-    if (typeof adminWS !== 'undefined') {
+    if (typeof adminWs !== 'undefined' && adminWs.readyState === WebSocket.OPEN) {
       clearInterval(checkWS);
       console.log('[Supervisor] WebSocket listeners attached');
 
-      // When a worker connects, update the UI
-      adminWS.on('worker_connected', (data) => {
-        console.log('[Supervisor] Worker connected event:', data.workerId);
-        addWorkerLogEntry(data.workerId, 'Worker connected', null, 'system');
-        // Request full worker list to update UI
-        adminWS.send({ type: 'get_workers' });
-      });
+      // Request initial worker list immediately
+      adminWs.send(JSON.stringify({ type: 'get_workers' }));
 
-      // When workers list is received, render them
-      adminWS.on('workers_list', (data) => {
-        console.log('[Supervisor] workers_list received:', data.workers?.length, 'workers');
-        if (typeof renderWorkerCards === 'function') {
-          renderWorkerCards(data.workers);
-        } else {
-          console.error('[Supervisor] renderWorkerCards not defined!');
+      // Store original onmessage and wrap it
+      const originalOnMessage = adminWs.onmessage;
+      adminWs.onmessage = (event) => {
+        // Call original handler first
+        if (originalOnMessage) originalOnMessage.call(adminWs, event);
+
+        try {
+          const data = JSON.parse(event.data);
+
+          switch (data.type) {
+            case 'worker_connected':
+              console.log('[Supervisor] Worker connected event:', data.workerId);
+              addWorkerLogEntry(data.workerId, 'Worker connected', null, 'system');
+              adminWs.send(JSON.stringify({ type: 'get_workers' }));
+              break;
+
+            case 'workers_list':
+              console.log('[Supervisor] workers_list received:', data.workers?.length, 'workers');
+              if (typeof renderWorkerCards === 'function') {
+                renderWorkerCards(data.workers);
+              }
+              break;
+
+            case 'worker_status':
+              console.log('[Supervisor] worker_status event:', data.workerId, data.status?.state);
+              adminWs.send(JSON.stringify({ type: 'get_workers' }));
+              break;
+
+            case 'worker_state_change':
+              console.log('[Supervisor] worker_state_change event:', data.workerId);
+              adminWs.send(JSON.stringify({ type: 'get_workers' }));
+              break;
+          }
+        } catch (e) {
+          // Ignore parse errors - might be other message types
         }
-      });
-
-      // When a worker status changes
-      adminWS.on('worker_status', (data) => {
-        console.log('[Supervisor] worker_status event:', data.workerId, data.status?.state);
-        adminWS.send({ type: 'get_workers' });
-      });
-
-      // When a worker state changes
-      adminWS.on('worker_state_change', (data) => {
-        console.log('[Supervisor] worker_state_change event:', data.workerId);
-        adminWS.send({ type: 'get_workers' });
-      });
-
-      // Request initial worker list
-      adminWS.on('connected', () => {
-        console.log('[Supervisor] WebSocket connected, requesting workers');
-        adminWS.send({ type: 'get_workers' });
-      });
-
-      // If already connected, request workers now
-      if (adminWS.connected) {
-        console.log('[Supervisor] Already connected, requesting workers');
-        adminWS.send({ type: 'get_workers' });
-      }
+      };
+    } else if (typeof adminWs !== 'undefined') {
+      // WebSocket exists but not open yet, wait for it
+      adminWs.addEventListener('open', () => {
+        clearInterval(checkWS);
+        console.log('[Supervisor] WebSocket opened, requesting workers');
+        adminWs.send(JSON.stringify({ type: 'get_workers' }));
+      }, { once: true });
     }
   }, 100);
 })();
