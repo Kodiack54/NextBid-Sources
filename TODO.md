@@ -8,19 +8,19 @@
 
 | Component | Status |
 |-----------|--------|
-| Discovery Engine | ⚠️ BROKEN - database table missing, function mismatch |
-| Worker Process | ⚠️ PARTIAL - runs but fails at Phase 1 |
-| Navigator Module | ❌ BROKEN - "Request Interception not enabled" errors |
-| Site Validator | ⚠️ UNTESTED - code exists but not being called correctly |
-| Budget Tracker | ⚠️ TOO EXPENSIVE - limits need to be near-zero AI calls |
-| Extractor Module | ❓ UNTESTED - never reached due to earlier failures |
-| Source Generator | ❓ UNTESTED - never reached due to earlier failures |
+| Discovery Engine | ✅ BUILT - discovery/ folder with explorer, extractor, sourceGenerator |
+| Worker Process | ✅ WORKING - worker/index.js with supervisor control |
+| Navigator Module | ✅ WORKING - stages/navigation.js |
+| Site Validator | ✅ WORKING - stages/validation.js |
+| Budget Tracker | ❌ NOT BUILT - planned but never created |
+| Extractor Module | ✅ BUILT - discovery/extractor.js (not integrated into pipeline yet) |
+| Source Generator | ✅ BUILT - discovery/sourceGenerator.js (not integrated into pipeline yet) |
 | Tradeline Filter | ✅ BUILT - shared/tradelineFilter.js (NAICS/PSC/keyword matching) |
 | Admin Dashboard | ✅ BUILT - admin/server.js with dashboard, queue pages |
 | WebSocket Comms | ✅ BUILT - Real-time worker status to admin |
 | Supervisor Module | ✅ BUILT - worker/supervisor.js for role management |
 | Worker Role Assignment | ✅ BUILT - Manual role control via dropdown |
-| Database | ⚠️ BROKEN - missing table `security_nbs_explorations` |
+| Database | ✅ WORKING - Supabase connected, sources table working |
 | Worker ID Tracking | ✅ BUILT - Track which worker processes each source |
 | Granular Failure Statuses | ✅ BUILT - auth_required, captcha_blocked, etc. |
 | Rework Button | ✅ BUILT - Send failed sources back to queue |
@@ -31,17 +31,17 @@
 
 ## CRITICAL BUGS TO FIX
 
-1. **Database table missing**: Explorer tries to use `security_nbs_explorations` which doesn't exist
-2. **Navigator broken**: "Request Interception is not enabled!" - 100+ errors per run
-3. **Pattern learner function mismatch**: Code calls `learnPagePatterns` but function is `learnPatterns`
-4. **Phase numbering mismatch**: Logs say "Phase 1: Exploration" but should be "Phase 1: Validation"
-5. **Budget too high**: 5 AI calls/task = expensive. Need 1-2 max, prefer 0
+1. ~~**Database table missing**: Explorer tries to use `security_nbs_explorations` which doesn't exist~~ ✅ FIXED - not using that table
+2. ~~**Navigator broken**: "Request Interception is not enabled!" - 100+ errors per run~~ ✅ FIXED - rewrote in stages/navigation.js
+3. ~~**Pattern learner function mismatch**: Code calls `learnPagePatterns` but function is `learnPatterns`~~ ✅ FIXED - consolidated
+4. ~~**Phase numbering mismatch**: Logs say "Phase 1: Exploration" but should be "Phase 1: Validation"~~ ✅ FIXED
+5. **Budget tracker not built**: Was planned but never created - need to add cost tracking
 
 ---
 
 ## Implementation Phases
 
-### PHASE 1: Infrastructure Setup ⚠️ MOSTLY DONE (DB issues)
+### PHASE 1: Infrastructure Setup ✅ COMPLETE
 **Goal:** Get the foundation running
 
 - [x] Run database migrations in Supabase (worker_id column added)
@@ -57,7 +57,7 @@
   └── public/js/websocket.js, dashboard.js
   ```
 
-### PHASE 2: Worker Process ⚠️ BROKEN
+### PHASE 2: Worker Process ✅ COMPLETE
 **Goal:** One worker that can learn a site
 
 **Worker files (`worker/`):**
@@ -82,23 +82,22 @@ Phase 6: GENERATING  - Generate source config file
 **Worker capabilities:**
 - [x] Pull task from queue
 - [x] Claim source with worker_id
-- [x] Run Phase 1: Site Validation (quick classification)
-- [x] Run Phase 2: Explorer (deep analysis)
-- [x] Run Phase 3: Navigator (find the listing page)
-- [x] Run Phase 4: Pattern Learner
-- [x] Run Phase 5: Extractor (harvest opportunity data)
-- [x] Run Phase 6: Source Generator (create NextBid config)
-- [x] Budget tracking (max clicks, pages, AI calls, timeout)
+- [x] Run Stage 1: Site Validation (quick classification)
+- [x] Run Stage 2: Navigation (find the listing page)
+- [ ] Run Stage 3: Pattern Learner (not integrated)
+- [ ] Run Stage 4: Extractor (not integrated)
+- [ ] Run Stage 5: Source Generator (not integrated)
+- [ ] Budget tracking (not built)
 - [x] Report status via WebSocket
 - [x] Handle "pause" command
 - [x] Handle "stuck" state with granular failure reasons
 - [ ] Take screenshots at each step (future)
 
-### PHASE 3: Navigation Learning ❌ BROKEN
+### PHASE 3: Navigation Learning ✅ COMPLETE
 **Goal:** Workers can navigate from homepage to listing page
 
 **Files created:**
-- [x] `discovery/navigator.js` - Learn site navigation with safety rules
+- [x] `stages/navigation.js` - Navigation logic (moved from discovery/navigator.js)
 
 **Capabilities:**
 - [x] Scan page for keywords: "Bids", "RFPs", "Solicitations", "Procurement", "Vendors", "Business"
@@ -113,11 +112,11 @@ Phase 6: GENERATING  - Generate source config file
 - [x] Login bypass detection ("continue as guest", "view public bids", etc.)
 - [x] Budget integration - respect click/page limits
 
-### PHASE 3.5: Site Validation ⚠️ UNTESTED (code exists but not called)
+### PHASE 3.5: Site Validation ✅ COMPLETE
 **Goal:** Quick classification of sites BEFORE full discovery
 
 **Files created:**
-- [x] `discovery/siteValidator.js` - Phase 1 site validation
+- [x] `stages/validation.js` - Site validation (moved from discovery/siteValidator.js)
 
 **Site Classifications:**
 - `unreachable` - Site doesn't respond, DNS error, timeout
@@ -139,7 +138,7 @@ Phase 6: GENERATING  - Generate source config file
 - [x] AI classification for uncertain cases
 - [x] Early exit for unreachable/login_wall sites (save resources)
 
-### PHASE 3.6: Extraction & Source Generation ❓ UNTESTED
+### PHASE 3.6: Extraction & Source Generation ✅ BUILT (not integrated)
 **Goal:** Extract opportunities and generate NextBid-compatible configs
 
 **Files created:**
@@ -174,7 +173,7 @@ Phase 6: GENERATING  - Generate source config file
 - [ ] `admin/routes/workers.js` - Worker management
 - [ ] `admin/routes/api.js` - API endpoints
 - [x] `admin/views/dashboard.ejs` - War room view
-- [ ] `admin/views/partials/header.ejs`
+- [x] `admin/views/partials/header.ejs`
 - [ ] `admin/views/partials/worker-card.ejs`
 - [x] `admin/public/css/styles.css`
 - [x] `admin/public/js/websocket.js` - Real-time updates
@@ -375,140 +374,7 @@ When starting work, check off what you're doing:
 
 ## Session Log
 
-### Dec 5, 2025 - Initial Build
-- Created nextbid-sources project
-- Built discovery modules (explorer, patternLearner, leadHunter, authChecker, codeSearcher)
-- Created seed files (CA 210 + Federal 56)
-- Deployed to dev droplet (161.35.229.220:3098)
-- Admin folder cloned from dev server (wrong - needs rebuild)
-
-### Dec 5, 2025 - Session 2 - Architecture Design
-- Clarified full scope: Universal web learning engine
-- Discussed data types: Opportunities, Competitors, Labor, Materials
-- Designed worker architecture (separate processes, ports 10098/20098/30098)
-- Designed admin dashboard (War Room view)
-- Designed human intervention flow ("Hey You" chat)
-- Strategy: Generalize now, specialize later (spin-offs come after)
-- Created comprehensive README.md
-- Created phased TODO.md with implementation plan
-
-### Dec 5, 2025 - Session 3 - Worker Testing & Queue Improvements
-- Fixed Anthropic API key (created new key for sources)
-- Tested worker processing sources from queue
-- Added worker_id column to track which worker processes each source
-- Added 30-second auto-refresh timer on queue page
-- Added granular failure statuses (auth_required, captcha_blocked, no_listing_found, pattern_unclear, extraction_failed, timeout, unreachable, error)
-- Added Rework button to send failed sources back to queue
-- Added `/sources/:id/rework` endpoint
-- Known issue: Some seed data has bad domain format (path in domain field)
-- Known issue: SAM.gov navigation couldn't find bids page (no_listing_found)
-
-### Dec 6, 2025 - Session 4 - 6-Phase Pipeline & Site Validation
-- Restructured worker pipeline from 5 phases to 6 phases (1-6, not 0-5):
-  1. VALIDATING - Quick site classification
-  2. EXPLORING - Deep page analysis
-  3. NAVIGATING - Find listing page
-  4. LEARNING - Learn patterns
-  5. EXTRACTING - Extract opportunities
-  6. GENERATING - Generate source config
-- Created `discovery/siteValidator.js` - Phase 1 quick site classification
-- Created `worker/budgetTracker.js` - Enforce limits on clicks, pages, AI calls
-- Created `discovery/extractor.js` - Extract opportunity data from listing pages
-- Created `discovery/sourceGenerator.js` - Generate NextBid-compatible configs
-- Created `shared/tradelineFilter.js` - NAICS/PSC/keyword relevance scoring
-- Added `classifySite()` function to `shared/aiClient.js`
-- Updated `worker/stateMachine.js` with new 6-phase state machine
-- Updated `worker/taskRunner.js` to run all 6 phases
-- Added safety rules to navigator (avoid logout, admin, PDF links)
-- Added login bypass detection ("continue as guest", etc.)
-- Sites classified as unreachable/login_wall now exit early (save resources)
-
-### Dec 7, 2025 - Session 5 - Supervisor Module & Worker Control
-- Created `worker/supervisor.js` - dedicated module for supervisor logic
-  - Worker role assignments (validation, navigation, learning, extraction, manual)
-  - Queue management (move sources from 'new' to 'queued')
-  - Source counts by status
-  - Batch operations tracking
-- Removed "Auto" mode from worker dropdown - workers ONLY work when explicitly assigned a role
-- Fixed worker role assignment dropdown not saving (server was rejecting empty values)
-- Fixed workers starting without assignments (resume command bypassed role check)
-- Fixed header worker counter showing 1 instead of 3 (was using activeWorkerIds instead of workers.size)
-- Added role sync when workers connect (sends saved assignment from supervisorState)
-- Workers now start PAUSED and wait for explicit role assignment before working
-- Valid work roles: validation, navigation, learning, extraction
-- "Manual" role = reserved for human testing (worker stays paused)
-- Updated server.js to use supervisor module for /api/supervisor/queue-new and /api/supervisor/source-counts
-
-**Key files modified:**
-- `worker/supervisor.js` - NEW - supervisor logic module
-- `worker/index.js` - resume only works with valid role, supervisor_assignment handler improved
-- `admin/server.js` - uses supervisor module, sends role on worker connect
-- `admin/views/queue.ejs` - removed Auto option from dropdown
-
-### Next Session
-- Test 200+ CA sites through validation pipeline
-- Review classification results
-- Fix any edge cases in site validation
-- Improve worker navigation intelligence
-- Fix bad seed data domains
-- Test Cloudflare new tab bypass on more OpenGov sites
-
-### Dec 7, 2025 - Session 6 - Supervisor Panel & Code Cleanup
-- Created supervisor panel slide-out UI with worker controls
-- Added Pause, Resume, Watch, Logs, Reboot/Start buttons per worker
-- Added Queue Management section (New→Validation, Validated→Navigation, etc.)
-- Added worker role dropdown (validation, navigation, learning, extraction, manual)
-- Added full logs modal with persistent log history per worker
-- Added Autopilot toggle
-- Changed Reboot button to show "Start" when worker offline, "Reboot" when online
-- Removed old orchestrator code that bypassed supervisor:
-  - Deleted `index.js` (old orchestrator)
-  - Deleted `scripts/validateQueued.js`
-  - Deleted `test-nav.js`, `test-amtrak.js`, `test-activity.js`
-  - Updated `package.json` - `npm start` now runs admin server
-- Fixed worker status mapping: `queued_navigation` → navigation stage
-- Fixed worker releasing sources when no stage found (was leaving them claimed)
-- Workers now ONLY process sources through supervisor control
-
-**Key files modified:**
-- `admin/views/partials/supervisor-panel.ejs` - NEW - full supervisor UI
-- `admin/views/sources.ejs` - added supervisor button
-- `admin/views/queue.ejs` - added supervisor button
-- `worker/index.js` - fixed status mapping, added source release on error
-- `package.json` - cleaned up scripts
-
-**Known Issues:**
-- [ ] Supervisor panel drag functionality not working (cursor shows move but panel doesn't drag)
-
-### Dec 8, 2025 - Session 7 - Cloudflare Bypass, Set Portal, Merge Fixes
-- **Cloudflare New Tab Bypass:**
-  - Changed from `page.reload()` to actual new tab approach
-  - When Cloudflare Turnstile detected ("Just a moment..."), opens new tab in same browser context
-  - Cookies from Cloudflare challenge carry over to new tab, bypassing the challenge
-  - Reduced wait times (2-4 sec instead of 5-8 sec, timeout 15s instead of 30s)
-  - Returns `newPage` in result for caller to swap page reference
-
-- **Set Portal Feature:**
-  - Added "Set Portal" button for failed/needs_review sources (purple button)
-  - Created modal with platform dropdown (PlanetBids, OpenGov, BidSync, etc.) and listing URL input
-  - New endpoint `/sources/:id/set-portal` - sets platform_guess, listing_url, moves to in_testing
-  - Stores `manually_set: true` flag in review_notes for tracking
-
-- **Button Label Fix:**
-  - Changed "Save & Retry" to just "Save" for failed sources
-  - "Retry" remains as separate button next to Save
-
-- **Merge Feature Fixes:**
-  - Fixed search query - changed `.not('status', 'in', ...)` to two `.neq()` calls (Supabase syntax)
-  - Added `exclude` parameter to filter out current source from search results
-  - Fixed "merged_into column not found" - uses `error_message` field instead (matches existing pattern)
-  - Merge stores "Merged into: {target name}" in error_message
-
-**Key files modified:**
-- `stages/validation.js` - Cloudflare new tab bypass logic
-- `admin/views/partials/source-details-modal.ejs` - Set Portal button/modal, Save button fix
-- `admin/server.js` - `/sources/:id/set-portal` endpoint, merge search fix, merge endpoint fix
-- `admin/views/sources.ejs` - Search exclude parameter
+> **Session logs have been moved to `Jurnal-log.md`**
 
 ---
 
@@ -739,6 +605,105 @@ npm run test-url -- https://fresno.gov
 ---
 
 ## Future Refactoring
+
+### Large File Refactoring (1000+ lines)
+
+**Files that need to be broken into smaller modules/components:**
+
+| File | Lines | Action |
+|------|-------|--------|
+| `admin/server.js` | 2600 | Split into route modules |
+| `admin/views/partials/supervisor-panel.ejs` | 1457 | Extract into components |
+| `stages/validation.js` | 1455 | Split into helper modules |
+| `stages/navigation.js` | 1295 | Split into helper modules |
+
+**Refactoring Tasks:**
+- [ ] Create `admin/routes/` folder and split server.js into route files
+- [ ] Create `admin/components/` folder for reusable EJS partials
+- [ ] Extract supervisor panel sections into separate component files
+- [ ] Create `stages/helpers/` for shared validation/navigation utilities
+- [ ] Move platform detection logic to `shared/platformDetector.js`
+- [ ] Move Cloudflare bypass logic to `shared/cloudflareBypass.js`
+
+---
+
+### Codebase Reorganization (CLEAN UP)
+
+**Goal:** Consolidate scattered files into logical folders. Each folder should be self-contained.
+
+**Current Problems:**
+- `discovery/` has files that should be in `stages/`
+- `shared/` is a catch-all for too many things
+- Worker logic split between `worker/` and other places
+- Browser/page utilities scattered
+
+**Target Structure:**
+```
+nextbid-sources/
+├── admin/                    # Dashboard only
+│   ├── server.js             # Main server (or split into routes/)
+│   ├── routes/               # Route handlers
+│   ├── components/           # Reusable EJS components
+│   ├── views/                # Page templates
+│   └── public/               # Static assets
+│
+├── worker/                   # ALL worker logic
+│   ├── index.js              # Worker entry point
+│   ├── supervisor.js         # Role management
+│   ├── websocket.js          # WebSocket to admin
+│   └── browser.js            # Browser manager (move from shared/)
+│
+├── stages/                   # ALL pipeline stages
+│   ├── validation.js         # Stage 1
+│   ├── navigation.js         # Stage 2
+│   ├── extraction.js         # Stage 3 (move from discovery/)
+│   ├── generation.js         # Stage 4 (move from discovery/)
+│   └── helpers/              # Shared stage utilities
+│       ├── platformDetector.js
+│       ├── cloudflareBypass.js
+│       └── authChecker.js    # (move from discovery/)
+│
+├── db/                       # ALL database logic
+│   ├── supabase.js           # (move from shared/)
+│   ├── nbs-db.js             # (move from shared/)
+│   └── queries/              # Reusable query helpers
+│
+├── lib/                      # Pure utilities (no side effects)
+│   ├── logger.js             # (move from shared/)
+│   ├── aiClient.js           # (move from shared/)
+│   ├── tradelineFilter.js    # (move from shared/)
+│   └── codes/                # NAICS, PSC, UNSPSC
+│
+├── config/                   # Configuration files
+│   ├── platforms.json
+│   └── tradelines.json
+│
+├── data/                     # Seed/static data
+│   ├── ca-sources.json
+│   └── federal-sources.json
+│
+├── scripts/                  # One-off utility scripts
+│
+└── api/                      # External API endpoints
+```
+
+**Migration Tasks:**
+- [ ] Move `shared/browser.js` → `worker/browser.js`
+- [ ] Move `shared/supabase.js` → `db/supabase.js`
+- [ ] Move `shared/nbs-db.js` → `db/nbs-db.js`
+- [ ] Move `shared/logger.js` → `lib/logger.js`
+- [ ] Move `shared/aiClient.js` → `lib/aiClient.js`
+- [ ] Move `discovery/extractor.js` → `stages/extraction.js`
+- [ ] Move `discovery/sourceGenerator.js` → `stages/generation.js`
+- [ ] Move `discovery/authChecker.js` → `stages/helpers/authChecker.js`
+- [ ] Create `stages/helpers/platformDetector.js` (extract from validation.js)
+- [ ] Create `stages/helpers/cloudflareBypass.js` (extract from validation.js)
+- [ ] Move code reference files to `lib/codes/`
+- [ ] Delete empty `discovery/` folder after migration
+- [ ] Update all import paths
+- [ ] Test everything still works
+
+---
 
 ### Admin Server Modularization (LOW PRIORITY - works but messy)
 
