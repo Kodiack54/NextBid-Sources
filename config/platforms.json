@@ -1,0 +1,69 @@
+{
+  "platforms": [
+    {
+      "name": "PlanetBids",
+      "pattern": "planetbids?\\.com",
+      "live": true
+    },
+    {
+      "name": "CaleProcure",
+      "pattern": "caleprocure\\.ca\\.gov",
+      "live": true
+    },
+    {
+      "name": "SAM.gov",
+      "pattern": "sam\\.gov",
+      "live": true
+    },
+    {
+      "name": "PublicPurchase",
+      "pattern": "publicpurchase\\.com",
+      "live": true
+    },
+    {
+      "name": "BidNet",
+      "pattern": "bidnet(direct)?\\.com",
+      "live": false
+    },
+    {
+      "name": "OpenGov",
+      "pattern": "opengov\\.com",
+      "live": false
+    },
+    {
+      "name": "Bonfire",
+      "pattern": "bonfire(hub)?\\.com",
+      "live": false
+    },
+    {
+      "name": "IonWave",
+      "pattern": "ionwave\\.net",
+      "live": false
+    },
+    {
+      "name": "BidExpress",
+      "pattern": "bidexpress\\.com",
+      "live": false
+    },
+    {
+      "name": "Periscope",
+      "pattern": "periscope",
+      "live": false
+    },
+    {
+      "name": "Jaggaer",
+      "pattern": "jaggaer",
+      "live": false
+    },
+    {
+      "name": "BidSync",
+      "pattern": "bidsync\\.com",
+      "live": false
+    },
+    {
+      "name": "DemandStar",
+      "pattern": "demandstar\\.com",
+      "live": false
+    }
+  ]
+}
